@@ -18,7 +18,7 @@ A phone-first web app for running a game of Werewolf (狼人殺), either with **
 ### Features
 
 - **Two modes**: choose *單機派發* (one phone) or *多人連線* (multiplayer) when the page opens.
-- **Multiplayer rooms**: the moderator sets up the game and gets a 6-digit PIN; players join with the PIN and room password, pick a seat, and see only their own role.
+- **Multiplayer rooms**: the moderator gets a random 6-digit PIN (a new one on every reload until the room is opened), chooses a password and sets up the game; players join with the PIN and room password, pick a seat, and see only their own role.
 - **Online sheriff election**: sign-up, withdrawal, secret voting, one revote on a tie, and badge transfer, all run by the moderator.
 - **Reset button**: always available during a game. On one phone it returns to setup after a second tap. In a room anyone can propose abandoning the game; everyone is notified, and it ends when half of the room (moderator included) agrees within 60 seconds. The moderator can also redeal or end the game straight from the script screen, without a vote.
 - **Online exile vote**: living players vote secretly on their phones, the sheriff counts 1.5, and a tie goes to one revote. The moderator can take away a player's vote and record the exile in the graveyard with one tap.
@@ -124,7 +124,7 @@ To replace a thumbnail, overwrite `art/<role>-thumb.jpg` (square, about 200 px).
 ### 功能
 
 - **兩種模式**：開啟網頁時選擇「單機派發」或「多人連線」。
-- **多人連線房間**：上帝設定配置後取得 6 位數 PIN 碼；玩家輸入 PIN 碼與密碼加入、選座位，只會看到自己的身份。
+- **多人連線房間**：上帝取得隨機的 6 位數 PIN 碼（開房前每次重新整理都會更換），並自訂密碼、設定配置；玩家輸入 PIN 碼與密碼加入、選座位，只會看到自己的身份。
 - **線上警長競選**：上警報名、退水、秘密投票、平票重投一次、移交警徽，全程由上帝控制。
 - **重置牌局**：遊戲中隨時可按。單機再點一次就回到配置畫面；多人連線時任何人都能提議放棄本局，所有人會收到通知，60 秒內有一半的人（含上帝）同意就結束。上帝也能在台詞畫面直接重新發牌或結束本局，不用表決。
 - **線上放逐投票**：存活玩家在手機上秘密投票，警長算 1.5 票，平票可重投一次。上帝可以取消個別玩家的投票權，並一鍵把放逐結果記入墓地。

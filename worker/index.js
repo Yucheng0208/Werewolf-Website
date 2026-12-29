@@ -54,12 +54,10 @@ export default {
       const password = cleanPassword(b.password), config = cleanConfig(b.config);
       if (!password) return fail('密碼需要 4–20 個字');
       if (!config) return fail('角色配置不正確');
-      for (let i = 0; i < 8; i++){
-        const pin = String(randomInt(1e6)).padStart(6, '0');
-        const token = await env.ROOMS.get(env.ROOMS.idFromName(pin)).create(pin, password, config);
-        if (token) return json({ pin, token });
-      }
-      return fail('暫時無法開房，請再試一次', 503);
+      // the page picks the PIN so the moderator can see it before opening the room
+      if (!/^\d{6}$/.test(b.pin)) return fail('PIN 碼不正確');
+      const token = await env.ROOMS.get(env.ROOMS.idFromName(b.pin)).create(b.pin, password, config);
+      return token ? json({ pin: b.pin, token }) : fail('這組 PIN 碼剛好有人使用，已換一組新的', 409);
     }
 
     const m = pathname.match(/^\/api\/rooms\/(\d{6})\/(join|ws)$/);

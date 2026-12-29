@@ -555,6 +555,8 @@ input:focus-visible,select:focus-visible{outline:2px solid var(--brass);outline-
 .join .pin-in{font-size:26px;letter-spacing:.3em;text-align:center;font-variant-numeric:tabular-nums}
 .join .pin-in::placeholder{font-size:16px;letter-spacing:.1em}
 .join .primary{padding:15px;margin-top:4px}
+.pin-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 16px;margin-bottom:18px;border-radius:var(--r);background:var(--panel);border:1px solid var(--brass)}
+.pin-row .pin{font-size:30px;line-height:1.2;letter-spacing:.14em;color:var(--brass);font-variant-numeric:tabular-nums}
 .pincard{display:flex;flex-wrap:wrap;align-items:center;gap:10px 26px;padding:16px 18px;margin-bottom:24px;border-radius:var(--r);background:var(--panel);border:1px solid var(--brass)}
 .pincard div{min-width:0}
 .pincard small{display:block;color:var(--mist);font-size:12px}
@@ -748,8 +750,10 @@ function renderSetup(){
   app.innerHTML = `<div class="setup">
     ${brand({ solo: '單機派發 · 一支手機輪流看', create: '開房間 · 設定配置', edit: '修改房間配置' }[S.mode], S.mode === 'edit' ? 'cancel-edit' : S.mode === 'create' ? 'go-online' : 'go-home')}
     ${S.mode === 'create' ? `<section class="section s-pw">
+      <p class="label"><i class="fa-solid fa-hashtag" aria-hidden="true"></i> PIN 碼（隨機產生）</p>
+      <div class="pin-row"><b class="pin" id="new-pin">${S.pin}</b><button class="ghost" id="reroll"><i class="fa-solid fa-rotate-right" aria-hidden="true"></i>換一組</button></div>
       <p class="label"><i class="fa-solid fa-lock" aria-hidden="true"></i> 房間密碼</p>
-      <label class="pw"><input id="pw" value="${esc(S.pw)}" maxlength="20" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="房間密碼">玩家需要輸入 PIN 碼（開房後產生）與這組密碼，4–20 個字。</label>
+      <label class="pw"><input id="pw" value="${esc(S.pw)}" maxlength="20" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="自訂密碼，4–20 個字" aria-label="房間密碼">玩家要輸入 PIN 碼與這組密碼才能加入。重新整理網頁會換一組 PIN 碼，房間建立後就固定不變。</label>
     </section>` : ''}
     <section class="section s-count">
       <p class="label"><i class="fa-solid fa-users" aria-hidden="true"></i> 玩家人數</p>
@@ -1023,7 +1027,7 @@ async function api(path, data){
     res = await fetch(path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(data) });
     out = await res.json();
   } catch (e) { throw new Error('連不上伺服器。多人連線需要從網站開啟並保持網路暢通。'); }
-  if (!res.ok) throw new Error(out.error || '發生錯誤，請再試一次');
+  if (!res.ok) throw Object.assign(new Error(out.error || '發生錯誤，請再試一次'), { status: res.status });
   return out;
 }
 function saveSess(sess){
@@ -1034,6 +1038,7 @@ function enterRoom(sess){
   saveSess(sess);
   NET.view = null; NET.tries = 0;
   S.phase = 'room';
+  keepDraft();
   wake();
   connect();
   render();
@@ -1221,13 +1226,16 @@ app.addEventListener('submit', async e => {
 async function createRoom(){
   if (sending) return;
   const password = S.pw.trim();
-  if (password.length < 4) return toast('密碼至少需要 4 個字');
+  if (password.length < 4){ document.getElementById('pw').focus(); return toast('請自訂密碼，至少 4 個字'); }
   sending = true;
   try {
-    const { pin, token } = await api('/api/rooms', { password, config: { n: S.n, roles: S.roles, sheriff: !!S.sheriff } });
+    const { pin, token } = await api('/api/rooms', { pin: S.pin, password, config: { n: S.n, roles: S.roles, sheriff: !!S.sheriff } });
     save();
     enterRoom({ pin, token });
-  } catch (err) { toast(err.message); }
+  } catch (err) {
+    if (err.status === 409){ S.pin = randomPin(); keepScroll(render); }
+    toast(err.message);
+  }
   sending = false;
 }
 async function invite(){
@@ -1408,7 +1416,7 @@ app.addEventListener('change', e => {
   e.target.blur();
   send({ t: 'sheriff', seat });
 });
-app.addEventListener('input', e => { if (e.target.id === 'pw') S.pw = e.target.value; });
+app.addEventListener('input', e => { if (e.target.id === 'pw'){ S.pw = e.target.value; keepDraft(); } });
 
 // destructive buttons need a second tap within 3 seconds
 let armed = null;
@@ -1419,8 +1427,13 @@ function confirmTap(t, key, label, fn){
   t.innerHTML = `${ic('triangle-exclamation')}${label}`;
   armed = { key, t: setTimeout(() => { armed = null; if (t.isConnected) t.innerHTML = html; }, 3000) };
 }
-const goTo = phase => { S.phase = phase; render(); window.scrollTo(0, 0); };
-function randomPw(){ return String(crypto.getRandomValues(new Uint32Array(1))[0] % 10000).padStart(4, '0'); }
+const goTo = phase => { S.phase = phase; keepDraft(); render(); window.scrollTo(0, 0); };
+function randomPin(){ return String(crypto.getRandomValues(new Uint32Array(1))[0] % 1e6).padStart(6, '0'); }
+// a reload stays on the open-a-room screen and keeps the typed password; only the PIN changes
+function keepDraft(){
+  try { S.phase === 'setup' && S.mode === 'create' ? sessionStorage.setItem('wolf-draft', S.pw) : sessionStorage.removeItem('wolf-draft'); } catch (e) {}
+}
+function openCreate(pw){ S.mode = 'create'; S.pw = pw; S.pin = randomPin(); goTo('setup'); }
 // returns true when the click belonged to one of the multiplayer screens
 function onlineClick(t){
   const v = NET.view, id = t.id, d = t.dataset;
@@ -1428,7 +1441,8 @@ function onlineClick(t){
   else if (id === 'go-solo'){ S.mode = 'solo'; goTo('setup'); }
   else if (id === 'go-online') goTo('online');
   else if (id === 'go-join') goTo('join');
-  else if (id === 'go-create'){ S.mode = 'create'; S.pw = S.pw || randomPw(); goTo('setup'); }
+  else if (id === 'go-create') openCreate(S.pw || '');
+  else if (id === 'reroll'){ S.pin = randomPin(); keepScroll(render); }
   else if (id === 'reset'){ if (!busy) confirmTap(t, id, t.closest('.tl-btns') ? '確定？' : online() ? '再點一次發起表決' : '再點一次確認重置', () => online() ? send({ t: 'reset' }) : resetSolo()); }
   else if (id === 'abandon') confirmTap(t, id, '再點一次確認放棄', () => exitRoom());
   else if (!v || S.phase === 'setup') return false;
@@ -1846,6 +1860,8 @@ function boot(data){
   if (online()) return enterRoom(NET.sess);
   const pin = new URLSearchParams(location.search).get('pin');
   if (S.phase === 'home' && /^\d{6}$/.test(pin || '')){ invitePin = pin; S.phase = 'join'; }
+  let draft = null; try { draft = sessionStorage.getItem('wolf-draft'); } catch (e) {}
+  if (S.phase === 'home' && draft !== null) return openCreate(draft);
   render();
 }
 window.claude?.hot?.snapshot?.(() => ({ S }));
