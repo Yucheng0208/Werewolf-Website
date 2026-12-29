@@ -464,6 +464,7 @@ button,.card,.tile,.say{touch-action:manipulation}
 /* phone: script sections in reading order, controls pinned to the bottom */
 .s-main,.s-side{display:contents}
 .script .say{order:2}.script .ids{order:1}.script .win{order:3}
+.script .vote{order:2}
 .script .grave{order:4}.script .tts{order:5}.script .outline-wrap{order:6}.script .nav{order:7}
 .script .sbar{order:0}
 
@@ -486,6 +487,8 @@ button,.card,.tile,.say{touch-action:manipulation}
   .wrap{max-width:1240px;padding-block:36px 0}
   .setup{display:grid;grid-template-columns:minmax(320px,380px) minmax(0,1fr);column-gap:40px;align-items:start;
     grid-template-areas:"brand roles" "count roles" "rules roles" "bar roles";grid-template-rows:auto auto auto 1fr}
+  .setup:has(.s-pw){grid-template-areas:"brand roles" "pw roles" "count roles" "rules roles" "bar roles";grid-template-rows:auto auto auto auto 1fr}
+  .setup .s-pw{grid-area:pw}
   .setup .brand{grid-area:brand}
   .setup .s-count{grid-area:count}
   .setup .s-rules{grid-area:rules}
@@ -521,6 +524,82 @@ button,.card,.tile,.say{touch-action:manipulation}
   .hold.going .fill{transition:none}
   .card:not(.flipped) .back,.card.fresh *,.fx.go *,.back,.front,.sparkle{animation:none!important}
 }
+
+/* ==== multiplayer ==== */
+input,select{font:inherit;font-size:16px;color:inherit;background:var(--panel-2);border:1px solid var(--line);border-radius:10px;padding:12px 14px;min-width:0}
+input:focus-visible,select:focus-visible{outline:2px solid var(--brass);outline-offset:1px}
+.to-home{margin-left:auto;padding:8px 14px;font-size:14px;white-space:nowrap;flex:none}
+.home,.room{max-width:560px;margin:0 auto;padding-bottom:calc(24px + env(safe-area-inset-bottom,0px))}
+.home > .ghost{display:flex;margin:0 auto}
+.hero{text-align:center;padding:8vh 0 28px}
+.hero h1,.hero h2{font-family:var(--display);font-weight:900;letter-spacing:.12em;margin:14px 0 4px}
+.hero h1{font-size:32px}
+.hero p{margin:0;color:var(--mist)}
+.modes{display:grid;gap:12px}
+.mode{display:flex;align-items:center;gap:16px;width:100%;text-align:left;padding:20px 18px;border-radius:var(--r);background:var(--panel);border:1px solid var(--line)}
+.mode:hover{border-color:var(--brass)}
+.mode > i:first-child{width:46px;height:46px;flex:none;display:grid;place-items:center;border-radius:12px;font-size:20px;color:var(--brass);background:#d6b06a14;border:1px solid #d6b06a40}
+.mode > i:last-child{color:var(--mist)}
+.mode span{flex:1;min-width:0}
+.mode b{display:block;font-family:var(--display);font-size:19px;letter-spacing:.08em}
+.mode small{color:var(--mist);font-size:13px}
+.join{display:grid;gap:16px}
+.join label,.pw{display:grid;gap:6px;font-size:13px;color:var(--mist)}
+.join input,.pw input{color:var(--moon);width:100%}
+.join .pin-in{font-size:26px;letter-spacing:.3em;text-align:center;font-variant-numeric:tabular-nums}
+.join .pin-in::placeholder{font-size:16px;letter-spacing:.1em}
+.join .primary{padding:15px;margin-top:4px}
+.pincard{display:flex;flex-wrap:wrap;align-items:center;gap:10px 26px;padding:16px 18px;margin-bottom:24px;border-radius:var(--r);background:var(--panel);border:1px solid var(--brass)}
+.pincard div{min-width:0}
+.pincard small{display:block;color:var(--mist);font-size:12px}
+.pincard b{font-size:26px;line-height:1.2;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.pincard .pin{letter-spacing:.12em;color:var(--brass)}
+.pincard .ghost{margin-left:auto}
+.roster{display:grid;grid-template-columns:repeat(auto-fill,minmax(155px,1fr));gap:8px}
+.seat{display:flex;align-items:center;gap:10px;min-height:56px;padding:8px 10px;text-align:left;border-radius:10px;background:var(--panel);border:1px solid var(--line)}
+.seat > b{font-family:var(--display);font-size:20px;min-width:1.3em;text-align:center;font-variant-numeric:tabular-nums}
+.seat > span{flex:1;min-width:0;line-height:1.35;overflow-wrap:anywhere}
+.seat small{display:block;font-size:12px;color:var(--mist)}
+.seat.mine{border-color:var(--brass)}
+.seat.off{opacity:.6}
+.seat.empty{border-style:dashed;background:transparent;color:var(--mist)}
+button.seat:hover{border-color:var(--brass);color:var(--moon)}
+.seat .fa-star,.badge,.now-sheriff{color:var(--brass)}
+.kick{flex:none;min-width:40px;min-height:40px;padding:0 6px;border:0;border-radius:8px;background:transparent;color:var(--mist);font-size:13px}
+.kick:hover{color:var(--blood)}
+.conf{margin:0 0 14px;line-height:1.7}
+.hint{margin:10px 0 0;font-size:12.5px;color:var(--mist)}
+.btns.start{justify-content:flex-start}
+.room .done{margin:0 auto 28px}
+.player{gap:14px}
+.player .scene{width:min(76vw,320px,calc((100dvh - 260px) * 63 / 88));margin-bottom:28px}
+#p-panel{width:100%;max-width:560px}
+#p-panel:empty{display:none}
+#p-panel .section{margin:20px 0 0}
+.now-sheriff{margin:0;text-align:center}
+.vote{padding:16px;border-radius:16px;background:linear-gradient(170deg,#2b2412,var(--panel));border:1px solid #d6b06a66;text-align:center}
+.vote h3{margin:0 0 6px;font-family:var(--display);font-size:19px}
+.vote h3 .fa-solid{color:var(--brass)}
+.vote p{margin:0 0 6px;color:var(--mist);font-size:14px}
+.vote p.st.ok{color:var(--good)}
+.vote > small{display:block;margin-top:10px;color:var(--mist)}
+.vote .btns{margin-top:12px}
+.opts{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px;margin-top:12px}
+.opt{min-height:52px;padding:10px 20px;border-radius:12px;border:1px solid var(--line);background:var(--panel-2);font-weight:700;overflow-wrap:anywhere}
+.opt.on{border-color:var(--brass);background:#d6b06a2e;box-shadow:inset 0 0 0 1px var(--brass)}
+.vote .btns .opt{flex:1 1 40%}
+.tally{list-style:none;margin:12px 0 0;padding:0;text-align:left}
+.tally li{display:grid;grid-template-columns:1fr auto;gap:0 10px;padding:8px 4px;border-top:1px solid var(--line)}
+.tally small{grid-column:1/-1;color:var(--mist)}
+.badge-row{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:8px;font-size:14px;color:var(--mist)}
+.vote > * + .badge-row{margin-top:14px;padding-top:12px;border-top:1px solid var(--line)}
+.badge-row .fa-star{color:var(--brass)}
+.badge-row select{color:var(--moon);padding:8px 12px}
+#toast,#link{position:fixed;left:50%;translate:-50% 0;z-index:20;max-width:calc(100vw - 32px);width:max-content;padding:11px 18px;border-radius:12px;font-size:14px;box-shadow:0 10px 30px #000a;pointer-events:none}
+#toast{bottom:calc(110px + env(safe-area-inset-bottom,0px));background:var(--moon);color:#1b2140;opacity:0;visibility:hidden;transition:opacity .2s,visibility .2s}
+#toast.show{opacity:1;visibility:visible}
+#link{top:calc(8px + env(safe-area-inset-top,0px));background:#5a1d1a;color:#ffe3df;border:1px solid var(--blood)}
+#link[hidden]{display:none}
 </style>
 
 </head>
@@ -625,12 +704,15 @@ function suggest(n){
   return r;
 }
 
-let S = load() || { n: 9, roles: suggest(9), sheriff: false, phase: 'setup', deck: [], idx: 0, revealed: false };
+// phases: home, online (menu), join, setup, then deal/done on one phone or room when connected; script for the moderator
+// S.mode says what the setup screen is for: solo, create (open a room) or edit (change an open room)
+const fresh = () => ({ n: 9, roles: suggest(9), sheriff: false, phase: 'home', mode: 'solo', deck: [], idx: 0, revealed: false });
+let S = load() || fresh();
 
 function load(){
   try {
     const v = JSON.parse(localStorage.getItem('wolf-deal-config') || 'null');
-    if (v && v.n >= MIN && v.n <= MAX && v.roles) return { n: v.n, roles: v.roles, sheriff: !!v.sheriff, phase: 'setup', deck: [], idx: 0, revealed: false };
+    if (v && v.n >= MIN && v.n <= MAX && v.roles) return { ...fresh(), n: v.n, roles: v.roles, sheriff: !!v.sheriff };
   } catch (e) {}
   return null;
 }
@@ -652,7 +734,11 @@ function renderSetup(){
     <div class="camp-head"><h3><i class="fa-solid fa-${CAMP_ICON[c]}" aria-hidden="true"></i>${CAMPS[c].name}</h3><span>${CAMPS[c].side}</span><i></i></div>
     <div class="grid">${ROLES.filter(r => r.camp === c).map(tile).join('')}</div>`).join('');
   app.innerHTML = `<div class="setup">
-    <header class="brand"><img class="logo" src="${BACK.logo}" alt="" width="56" height="56"><div><h1>天黑請閉眼</h1><p>狼人殺身份抽牌 · 一支手機輪流看</p></div></header>
+    ${brand({ solo: '單機派發 · 一支手機輪流看', create: '開房間 · 設定配置', edit: '修改房間配置' }[S.mode], S.mode === 'edit' ? 'cancel-edit' : S.mode === 'create' ? 'go-online' : 'go-home')}
+    ${S.mode === 'create' ? `<section class="section s-pw">
+      <p class="label"><i class="fa-solid fa-lock" aria-hidden="true"></i> 房間密碼</p>
+      <label class="pw"><input id="pw" value="${esc(S.pw)}" maxlength="20" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="房間密碼">玩家需要輸入 PIN 碼（開房後產生）與這組密碼，4–20 個字。</label>
+    </section>` : ''}
     <section class="section s-count">
       <p class="label"><i class="fa-solid fa-users" aria-hidden="true"></i> 玩家人數</p>
       <div class="count-row">
@@ -682,7 +768,7 @@ function renderSetup(){
         <div><b>${t}</b> 張 / ${S.n} 人　${status}</div>
         <div class="mix">狼 ${campCount('wolf')} · 神 ${campCount('god')} · 民 ${campCount('villager')}${campCount('third') ? ' · 特殊 ' + campCount('third') : ''}</div>
       </div>
-      <button class="primary" id="start" ${diff === 0 ? '' : 'disabled'}><i class="fa-solid fa-play" aria-hidden="true"></i>開始發牌</button>
+      <button class="primary" id="start" ${diff === 0 ? '' : 'disabled'}><i class="fa-solid fa-play" aria-hidden="true"></i>${{ solo: '開始發牌', create: '建立房間', edit: '儲存配置' }[S.mode]}</button>
     </div></div>
   </div>`;
 }
@@ -717,7 +803,7 @@ function wake(){
   try { navigator.wakeLock && navigator.wakeLock.request('screen').catch(() => {}); } catch (e) {}
 }
 document.addEventListener('visibilitychange', () => {
-  if (document.visibilityState === 'visible' && S.phase !== 'setup') wake();
+  if (document.visibilityState === 'visible' && !['home', 'online', 'join', 'setup'].includes(S.phase)) wake();
 });
 const buzz = ms => { try { navigator.vibrate && navigator.vibrate(ms); } catch (e) {} };
 function startDeal(){
@@ -755,6 +841,10 @@ function renderDeal(){
 function updateDealUI(){
   const p = S.idx + 1;
   const prompt = document.getElementById('prompt'), act = document.getElementById('act');
+  if (online()){
+    prompt.innerHTML = S.revealed ? `<h2>記住你的身份</h2><p>再點一下卡牌就會蓋牌</p>` : `<h2>${S.seen || NET.view.me.seen ? '身份已蓋牌' : '點卡牌看身份'}</h2><p>別讓旁邊的人看到你的螢幕</p>`;
+    return;
+  }
   if (S.revealed){
     prompt.innerHTML = `<h2>記住你的身份</h2><p>再點一下卡牌就會蓋牌</p>`;
   } else if (S.seen){
@@ -858,6 +948,7 @@ function toggleCard(){
   const r = BY[S.deck[S.idx]];
   const first = !S.seen;
   S.revealed = true; S.seen = true;
+  if (online()) reportSeen();
   if (first && !reduced()){
     // draw: charge up, flip, then burst
     busy = true;
@@ -894,6 +985,394 @@ function nextPlayer(){
   }, wasOpen ? flipMs() : 0);
 }
 
+/* ---------- multiplayer: connection ----------
+   The server (worker/index.js) owns the room and pushes a full view after every change:
+   the moderator's view holds the deck, a player's view holds only that player's own role. */
+const esc = s => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
+const ic = name => `<i class="fa-solid fa-${name}" aria-hidden="true"></i>`;
+const NET = { sess: null, view: null, ws: null, up: false, tries: 0, retry: 0, pong: 0 };
+const online = () => !!NET.sess;
+const isHost = () => !!(NET.view && NET.view.host);
+const nameOf = seat => { const p = NET.view && NET.view.players.find(x => x.seat === seat); return p ? p.name : ''; };
+const seatLabel = seat => `${seat} 號${nameOf(seat) ? ' ' + esc(nameOf(seat)) : ''}`;
+const seatList = seats => seats.map(seatLabel).join('、');
+
+function toast(msg){
+  let el = document.getElementById('toast');
+  if (!el){ el = document.createElement('div'); el.id = 'toast'; el.setAttribute('role', 'status'); document.body.append(el); }
+  el.textContent = msg;
+  el.classList.add('show');
+  clearTimeout(toast.t);
+  toast.t = setTimeout(() => el.classList.remove('show'), 3200);
+}
+async function api(path, data){
+  let res, out;
+  try {
+    res = await fetch(path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(data) });
+    out = await res.json();
+  } catch (e) { throw new Error('連不上伺服器。多人連線需要從網站開啟並保持網路暢通。'); }
+  if (!res.ok) throw new Error(out.error || '發生錯誤，請再試一次');
+  return out;
+}
+function saveSess(sess){
+  NET.sess = sess;
+  try { sess ? localStorage.setItem('wolf-online', JSON.stringify(sess)) : localStorage.removeItem('wolf-online'); } catch (e) {}
+}
+function enterRoom(sess){
+  saveSess(sess);
+  NET.view = null; NET.tries = 0;
+  S.phase = 'room';
+  wake();
+  connect();
+  render();
+  window.scrollTo(0, 0);
+}
+function dropSocket(){
+  const ws = NET.ws;
+  NET.ws = null; NET.up = false;
+  clearTimeout(NET.retry); clearTimeout(NET.pong);
+  if (ws) try { ws.close(); } catch (e) {}
+}
+function exitRoom(msg){
+  dropSocket();
+  saveSess(null);
+  NET.view = null;
+  try { speechSynthesis.cancel(); } catch (e) {}
+  judgeOpen = false; showIds = false; pick = null; busy = false;
+  S = load() || fresh();
+  render();
+  window.scrollTo(0, 0);
+  if (msg) toast(msg);
+}
+function connect(){
+  dropSocket();
+  if (!NET.sess) return;
+  const ws = new WebSocket(`${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}/api/rooms/${NET.sess.pin}/ws`, ['werewolf', NET.sess.token]);
+  NET.ws = ws;
+  ws.onmessage = e => {
+    if (NET.ws !== ws) return;
+    clearTimeout(NET.pong);
+    if (e.data === 'pong') return;
+    const m = JSON.parse(e.data);
+    if (m.t === 'error') toast(m.error);
+    if (m.t === 'state'){ NET.tries = 0; NET.up = true; onView(m); }
+  };
+  ws.onclose = e => {
+    if (NET.ws !== ws) return;
+    if (e.code === 4001) return exitRoom(e.reason);
+    reconnect();
+  };
+  NET.pong = setTimeout(reconnect, 12000); // no first state in time
+}
+function reconnect(){
+  dropSocket();
+  if (!NET.sess) return;
+  NET.retry = setTimeout(connect, Math.min(8000, 500 * 2 ** NET.tries++));
+  showLink();
+}
+function heartbeat(){
+  if (!NET.up || !NET.ws) return;
+  clearTimeout(NET.pong);
+  NET.pong = setTimeout(reconnect, 6000);
+  try { NET.ws.send('ping'); } catch (e) { reconnect(); }
+}
+setInterval(heartbeat, 25000);
+document.addEventListener('visibilitychange', () => {
+  if (!online()) return;
+  if (document.visibilityState === 'visible') NET.up ? heartbeat() : connect();
+  else if (S.phase === 'room' && document.getElementById('card') && S.revealed && !busy) toggleCard(); // never leave a role face-up on a phone put away
+});
+function send(msg){
+  if (!NET.up || !NET.ws || NET.ws.readyState !== 1){ toast('連線中斷，正在重新連線'); return false; }
+  NET.ws.send(JSON.stringify(msg));
+  return true;
+}
+function showLink(){
+  let el = document.getElementById('link');
+  if (!el){ el = document.createElement('div'); el.id = 'link'; el.setAttribute('role', 'status'); el.innerHTML = `${ic('wifi')} 連線中斷，重新連線中…`; document.body.append(el); }
+  el.hidden = !online() || NET.up || !NET.view;
+}
+function onView(v){
+  const old = NET.view;
+  const newGame = !old || old.game !== v.game || old.phase !== v.phase;
+  NET.view = v;
+  showLink();
+  if (v.host){
+    if (newGame){
+      const h = v.phase === 'play' && v.hostState || {};
+      Object.assign(S, { deck: v.deck, mixedSide: v.mixedSide, k: h.k || 0, step: h.step || 0, dead: h.dead || {} });
+      pick = null; judgeOpen = false; showIds = false; hostSent = '';
+      if (S.phase === 'script' && !S.k) S.phase = 'room';
+      if (!old && S.k && h.script) S.phase = 'script';
+    }
+    if (S.phase !== 'setup') Object.assign(S, structuredClone({ n: v.config.n, roles: v.config.roles, sheriff: v.config.sheriff }));
+    if (S.phase === 'script' && document.activeElement && document.activeElement.id === 'badge') return; // do not close an open badge menu
+    if (S.phase !== 'setup') keepScroll(render);
+    return;
+  }
+  if (newGame || !document.getElementById('p-top')){
+    busy = false;
+    Object.assign(S, { deck: v.me.role ? [v.me.role] : [], idx: 0, revealed: false, seen: false });
+    if (v.me.role) new Image().src = CARD[v.me.role];
+    render();
+    if (old && newGame) window.scrollTo(0, 0);
+  } else {
+    updatePlayer();
+    // people look at each other's screens while voting: cover the card when a new stage opens
+    if (v.election && (!old.election || old.election.stage !== v.election.stage) && S.revealed && !busy) toggleCard();
+  }
+  reportSeen();
+}
+const reportSeen = () => { const v = NET.view; if (S.seen && NET.up && v.me && v.me.role && !v.me.seen) send({ t: 'seen', game: v.game }); };
+// the moderator's place in the script lives on the server too, so a reload picks up where it was
+let hostSent = '';
+function syncHost(){
+  if (!isHost() || !NET.up || NET.view.phase !== 'play' || !S.k) return;
+  const state = { k: S.k, step: S.step, dead: S.dead || {}, script: S.phase === 'script' };
+  const key = JSON.stringify(state);
+  if (key === hostSent) return;
+  if (send({ t: 'hostState', game: NET.view.game, state })) hostSent = key;
+}
+
+/* ---------- multiplayer: screens ---------- */
+const brand = (sub, back = '') => `<header class="brand"><img class="logo" src="${BACK.logo}" alt="" width="56" height="56"><div><h1>天黑請閉眼</h1><p>${sub}</p></div>${back ? `<button class="ghost to-home" id="${back}">${ic('chevron-left')}返回</button>` : ''}</header>`;
+function renderHome(){
+  app.innerHTML = `<div class="home">
+    <header class="hero"><img class="logo big" src="${BACK.logo}" alt="" width="120" height="120"><h1>天黑請閉眼</h1><p>狼人殺身份抽牌與上帝工具</p></header>
+    <div class="modes">
+      <button class="mode" id="go-solo">${ic('mobile-screen-button')}<span><b>單機派發</b><small>一支手機輪流看身份</small></span>${ic('chevron-right')}</button>
+      <button class="mode" id="go-online">${ic('tower-broadcast')}<span><b>多人連線</b><small>每個人用自己的手機看身份、投票選警長</small></span>${ic('chevron-right')}</button>
+    </div></div>`;
+}
+function renderOnline(){
+  app.innerHTML = `<div class="home">${brand('多人連線', 'go-home')}
+    <div class="modes">
+      <button class="mode" id="go-create">${ic('door-open')}<span><b>開房間</b><small>由上帝設定人數與角色，並主持遊戲（不參與抽牌）</small></span>${ic('chevron-right')}</button>
+      <button class="mode" id="go-join">${ic('right-to-bracket')}<span><b>加入房間</b><small>輸入上帝提供的 PIN 碼與密碼</small></span>${ic('chevron-right')}</button>
+    </div></div>`;
+}
+let invitePin = '';
+function renderJoin(){
+  let name = ''; try { name = localStorage.getItem('wolf-name') || ''; } catch (e) {}
+  app.innerHTML = `<div class="home">${brand('加入房間', 'go-online')}
+    <form class="join" id="join" autocomplete="off">
+      <label>PIN 碼<input name="pin" class="pin-in" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" required placeholder="6 位數字" value="${esc(invitePin)}"></label>
+      <label>密碼<input name="password" required maxlength="20" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="房間密碼"></label>
+      <label>暱稱<input name="name" required maxlength="12" placeholder="讓大家認得你" value="${esc(name)}"></label>
+      <button class="primary">${ic('right-to-bracket')}加入房間</button>
+    </form></div>`;
+}
+let sending = false;
+app.addEventListener('submit', async e => {
+  e.preventDefault();
+  if (e.target.id !== 'join' || sending) return;
+  const f = Object.fromEntries(new FormData(e.target)), btn = e.target.querySelector('.primary');
+  if (!f.name.trim()) return toast('請輸入暱稱');
+  sending = true; btn.disabled = true;
+  try {
+    const { token } = await api(`/api/rooms/${f.pin}/join`, { password: f.password, name: f.name });
+    try { localStorage.setItem('wolf-name', f.name.trim()); } catch (err) {}
+    enterRoom({ pin: f.pin, token });
+  } catch (err) { toast(err.message); btn.disabled = false; }
+  sending = false;
+});
+async function createRoom(){
+  if (sending) return;
+  const password = S.pw.trim();
+  if (password.length < 4) return toast('密碼至少需要 4 個字');
+  sending = true;
+  try {
+    const { pin, token } = await api('/api/rooms', { password, config: { n: S.n, roles: S.roles, sheriff: !!S.sheriff } });
+    save();
+    enterRoom({ pin, token });
+  } catch (err) { toast(err.message); }
+  sending = false;
+}
+async function invite(){
+  const v = NET.view, url = `${location.origin}/?pin=${v.pin}`;
+  const text = `天黑請閉眼｜狼人殺房間\nPIN 碼：${v.pin}\n密碼：${v.password}\n${url}`;
+  try {
+    if (navigator.share) await navigator.share({ text });
+    else { await navigator.clipboard.writeText(text); toast('已複製邀請內容'); }
+  } catch (e) { if (e.name !== 'AbortError') toast('無法複製，請直接唸出 PIN 碼與密碼'); }
+}
+const configText = c => ROLES.filter(r => c.roles[r.id]).map(r => r.name + (c.roles[r.id] > 1 ? ` ×${c.roles[r.id]}` : '')).join('、') + (c.sheriff ? '；有警長競選' : '');
+
+function renderRoom(){
+  const v = NET.view;
+  if (!v){
+    app.innerHTML = `<div class="home"><header class="hero"><img class="logo big" src="${BACK.logo}" alt="" width="120" height="120"><h2>正在進入房間…</h2><p>PIN 碼 ${esc(NET.sess.pin)}</p></header><button class="ghost" id="abandon">${ic('xmark')}放棄並回到首頁</button></div>`;
+    return;
+  }
+  if (v.host) v.phase === 'play' ? renderHostPlay() : renderHostLobby();
+  else renderPlayer();
+}
+function rosterHTML(){
+  const v = NET.view, play = v.phase === 'play';
+  return `<div class="roster">${Array.from({ length: v.config.n }, (_, i) => {
+    const s = i + 1, p = v.players.find(x => x.seat === s), mine = v.me && v.me.seat === s;
+    if (!p) return v.host || play ? `<div class="seat empty"><b>${s}</b><span>空位</span></div>` : `<button class="seat empty" data-seat="${s}" aria-label="換到 ${s} 號座位"><b>${s}</b><span>換到這裡</span></button>`;
+    return `<div class="seat ${mine ? 'mine' : ''} ${p.online ? '' : 'off'}"><b>${s}</b><span>${esc(p.name)}${v.sheriff === s ? ` ${ic('star')}` : ''}<small>${!p.online ? '離線' : v.host && play ? (v.seen.includes(s) ? '已看身份' : '還沒看身份') : mine ? '你' : '已加入'}</small></span>
+      ${v.host ? `<button class="kick" data-kick="${s}" aria-label="移出 ${esc(p.name)}">${ic('user-xmark')}</button>` : ''}</div>`;
+  }).join('')}</div>`;
+}
+const pinCard = v => `<div class="pincard"><div><small>PIN 碼</small><b class="pin">${v.pin}</b></div><div><small>密碼</small><b>${esc(v.password)}</b></div><button class="ghost" id="invite">${ic('share-nodes')}分享邀請</button></div>`;
+function renderHostLobby(){
+  const v = NET.view, left = v.config.n - v.players.length;
+  app.innerHTML = `<div class="room">${brand('你是上帝 · 等待玩家加入')}
+    ${pinCard(v)}
+    <section class="section"><p class="label">${ic('users')} 玩家 ${v.players.length} / ${v.config.n}</p>${rosterHTML()}</section>
+    <section class="section"><p class="label">${ic('sliders')} 本局配置</p><p class="conf">${configText(v.config)}</p>
+      <div class="btns start"><button class="ghost" id="edit">${ic('sliders')}修改配置</button><button class="ghost" id="close-room">${ic('door-closed')}關閉房間</button></div></section>
+    <div class="bar"><div class="bar-inner"><div class="sum">${left ? `<span class="st bad">${ic('hourglass-half')} 還差 ${left} 位玩家</span>` : `<span class="st ok">${ic('circle-check')} 玩家到齊</span>`}<div class="mix">座位號碼就是玩家號碼，請對照實際座位</div></div>
+      <button class="primary" id="deal" ${left ? 'disabled' : ''}>${ic('play')}開始發牌</button></div></div>
+  </div>`;
+}
+function renderHostPlay(){
+  const v = NET.view, all = v.seen.length === v.config.n;
+  app.innerHTML = `<div class="room">${brand('你是上帝 · 房間 ' + v.pin)}
+    <div class="done"><h2>${all ? '所有人都看過身份了' : '玩家正在看身份'}</h2><p>${v.seen.length} / ${v.config.n} 位已看過</p>
+      <div class="btns">
+        <button class="primary" id="play">${ic('scroll')}${S.k ? `繼續上帝台詞（第 ${S.k} 輪）` : '開始遊戲：上帝台詞'}</button>
+        <button class="hold" id="hold"><i class="fill"></i><span>${ic(judgeOpen ? 'eye-slash' : 'eye')}${judgeOpen ? '收起身份表' : '上帝長按查看身份'}</span></button>
+        <button class="ghost" id="deal">${ic('shuffle')}同配置再發一局</button>
+        <button class="ghost" id="to-lobby">${ic('users')}結束本局，回到等待室</button>
+      </div>
+      ${judgeOpen ? judgeHTML() : ''}
+    </div>
+    <section class="section"><p class="label">${ic('users')} 玩家</p>${rosterHTML()}<p class="hint">有人換手機或連不回來時，把他移出，再用同一組 PIN 碼與密碼加入，就會接手那個座位與身份。</p></section>
+    ${pinCard(v)}
+    <div class="btns"><button class="ghost" id="close-room">${ic('door-closed')}關閉房間</button></div>
+  </div>`;
+}
+
+/* player: the card stays mounted while the panels around it update, so a flip is never interrupted */
+function renderPlayer(){
+  const v = NET.view, play = v.phase === 'play';
+  app.innerHTML = `<div class="stage player">
+    <div class="topline"><span class="pos" id="p-top"></span><button class="ghost" id="leave-room">${ic('arrow-right-from-bracket')}離開</button></div>
+    <div id="p-panel"></div>
+    ${play ? `<div class="prompt" id="prompt"></div>
+    <div class="scene"><div class="fx" id="fx"><div class="rays"></div><div class="flash"></div><canvas id="sparks"></canvas></div><div class="card" id="card" role="button" tabindex="0" aria-label="你的身份卡">
+      <div class="face back imgback"><img class="cardimg" src="${BACK.img}" alt="卡牌背面：天黑請閉眼" draggable="false"></div>
+      <div class="face front blank" id="front"></div>
+    </div></div>` : ''}
+  </div>`;
+  if (play && S.revealed){ fillFront(); document.getElementById('card').classList.add('flipped'); }
+  updatePlayer();
+}
+function updatePlayer(){
+  const v = NET.view, play = v.phase === 'play';
+  document.getElementById('p-top').innerHTML = `${ic('user')} <b>${v.me.seat} 號 · ${esc(v.me.name)}</b>${v.sheriff === v.me.seat ? ` <span class="badge">${ic('star')} 警長</span>` : ''}`;
+  document.getElementById('p-panel').innerHTML = (v.hostOnline ? '' : `<p class="note warn">${ic('triangle-exclamation')} 上帝目前離線</p>`) + (play ? electionPlayerHTML()
+    : `<div class="prompt"><h2>等待上帝發牌</h2><p>房間 ${v.pin} · ${v.players.length} / ${v.config.n} 位玩家</p></div>
+       <section class="section"><p class="label">${ic('chair')} 點空位可以換座位</p>${rosterHTML()}</section>
+       <section class="section"><p class="label">${ic('sliders')} 本局配置</p><p class="conf">${configText(v.config)}</p></section>`);
+  if (play) updateDealUI();
+}
+
+/* ---------- sheriff election ---------- */
+function resultHTML(E){
+  const r = E.result;
+  const why = r.elected ? `${seatLabel(r.elected)} 當選警長`
+    : r.tied.length ? `平票：${seatList(r.tied)}`
+    : { nobody: '沒有人競選警長', novoters: '所有人都上警，沒有人可以投票', novotes: '沒有人投票' }[r.why];
+  const rows = r.count ? `<ul class="tally">${E.cands.map(c => { const by = E.voters.filter(s => E.votes[s] === c); return `<li><b>${seatLabel(c)}</b><span>${r.count[c]} 票</span><small>${by.length ? by.map(s => s + ' 號').join('、') : '—'}</small></li>`; }).join('')}
+    ${(a => a.length ? `<li><b>棄票</b><span>${a.length} 位</span><small>${a.map(s => s + ' 號').join('、')}</small></li>` : '')(E.voters.filter(s => !E.votes[s]))}</ul>` : '';
+  const end = r.elected ? (r.why === 'solo' ? '<p>只剩一位候選人，自動當選。</p>' : '') : r.tied.length && E.round === 1 ? '<p>平票玩家再發言一輪後重投。</p>' : '<p>本局沒有警長。</p>';
+  return `<h3>${ic('star')} ${why}</h3>${end}${rows}`;
+}
+function electionPlayerHTML(){
+  const v = NET.view, E = v.election, me = v.me.seat;
+  if (!E || (E.stage === 'result' && E.result.elected && E.result.elected !== v.sheriff)) return v.config.sheriff && v.sheriff ? `<p class="now-sheriff">${ic('star')} 警長：${seatLabel(v.sheriff)}</p>` : '';
+  let h = '';
+  if (E.stage === 'signup'){
+    h = `<h3>${ic('hand')} 你要競選警長嗎？</h3><p>${E.mySignup === null ? '報名截止前都可以改變決定。' : E.mySignup ? '你選擇上警，等待上帝截止報名。' : '你選擇不上警，等待上帝截止報名。'}</p>
+      <div class="btns"><button class="opt ${E.mySignup === true ? 'on' : ''}" data-run="1" aria-pressed="${E.mySignup === true}">上警</button><button class="opt ${E.mySignup === false ? 'on' : ''}" data-run="" aria-pressed="${E.mySignup === false}">不上警</button></div>`;
+  } else if (E.stage === 'speech'){
+    h = `<h3>${ic('microphone')} ${E.round === 2 ? '平票玩家再次發言' : '競選發言'}</h3><p>候選人：${seatList(E.cands) || '無'}</p>${E.withdrawn.length ? `<p>已退水：${seatList(E.withdrawn)}</p>` : ''}
+      ${E.cands.includes(me) ? `<div class="btns"><button class="ghost" id="withdraw">${ic('flag')}退水（退出競選）</button></div>` : ''}`;
+  } else if (E.stage === 'vote'){
+    h = `<h3>${ic('check-to-slot')} 警長投票${E.round === 2 ? '（重投）' : ''}</h3>`;
+    h += E.voters.includes(me) ? `<p>${E.myVote === null ? '選擇你支持的警長。' : E.myVote ? `你投給 ${seatLabel(E.myVote)}，公布前可以更改。` : '你選擇棄票，公布前可以更改。'}</p>
+      <div class="opts">${E.cands.map(c => `<button class="opt ${E.myVote === c ? 'on' : ''}" data-vote="${c}" aria-pressed="${E.myVote === c}">${seatLabel(c)}</button>`).join('')}<button class="opt ${E.myVote === 0 ? 'on' : ''}" data-vote="0" aria-pressed="${E.myVote === 0}">棄票</button></div>`
+      : `<p>候選人：${seatList(E.cands)}。上警玩家沒有投票權，請等待結果。</p>`;
+    h += `<small>已投票 ${E.voted.length} / ${E.voters.length}</small>`;
+  } else h = resultHTML(E);
+  return `<section class="vote" aria-live="polite">${h}</section>`;
+}
+function electionHostHTML(step){
+  const v = NET.view, E = v.election;
+  if (!v.config.sheriff || (step.badge !== 'sheriff' && (!E || E.stage === 'result'))) return '';
+  const btn = (op, icon, text, cls = 'primary') => `<button class="${cls}" data-el="${op}">${ic(icon)}${text}</button>`;
+  const rest = (all, done) => { const x = all.filter(s => !done.includes(s)); return x.length ? `<p>等待：${seatList(x)}</p>` : `<p class="st ok">${ic('circle-check')} 全部完成</p>`; };
+  const seats = Array.from({ length: v.config.n }, (_, i) => i + 1);
+  let h = '', b = '';
+  if (!E){
+    if (S.k === 1 && !v.sheriff){ h = `<h3>${ic('star')} 線上警長競選</h3><p>開放後，每位玩家會在自己的手機上選擇要不要上警。</p>`; b = btn('open', 'hand', '開放上警報名'); }
+  } else if (E.stage === 'signup'){
+    h = `<h3>${ic('hand')} 上警報名中　${E.answered.length} / ${v.config.n}</h3><p>上警：${seatList(E.runners) || '還沒有人'}</p>${rest(seats, E.answered)}`;
+    b = btn('closeSignup', 'lock', '截止報名並公布');
+  } else if (E.stage === 'speech'){
+    h = `<h3>${ic('microphone')} ${E.round === 2 ? '平票玩家再次發言' : '競選發言'}</h3><p>候選人：${seatList(E.cands) || '無'}</p>${E.withdrawn.length ? `<p>已退水：${seatList(E.withdrawn)}</p>` : ''}`;
+    b = E.cands.length > 1 ? btn('startVote', 'check-to-slot', '開始投票') : btn('startVote', 'star', E.cands.length ? '只剩一人，直接當選' : '沒有候選人，結束競選');
+  } else if (E.stage === 'vote'){
+    h = `<h3>${ic('check-to-slot')} 投票中　${E.voted.length} / ${E.voters.length}</h3>${rest(E.voters, E.voted)}`;
+    b = btn('closeVote', 'bullhorn', '結束投票並公布');
+  } else if (S.k === 1){
+    h = resultHTML(E);
+    if (E.result.tied.length && E.round === 1) b = btn('revote', 'rotate-right', '平票玩家重投');
+  }
+  if (E && (E.stage !== 'result' || S.k === 1)) b += btn('cancel', 'xmark', E.stage === 'result' ? '清除結果' : '取消競選', 'ghost');
+  const badge = !E || E.stage === 'result' ? `<label class="badge-row">${ic('star')} 目前警長<select id="badge"><option value="">無（撕毀警徽）</option>${seats.map(s => `<option value="${s}" ${v.sheriff === s ? 'selected' : ''}>${seatLabel(s)}</option>`).join('')}</select></label>` : '';
+  return `<section class="vote">${h}${b ? `<div class="btns">${b}</div>` : ''}${badge}</section>`;
+}
+app.addEventListener('change', e => {
+  if (e.target.id !== 'badge') return;
+  const seat = +e.target.value || null;
+  e.target.blur();
+  send({ t: 'sheriff', seat });
+});
+app.addEventListener('input', e => { if (e.target.id === 'pw') S.pw = e.target.value; });
+
+// destructive buttons need a second tap within 3 seconds
+let armed = null;
+function confirmTap(t, key, label, fn){
+  if (armed && armed.key === key){ clearTimeout(armed.t); armed = null; fn(); return; }
+  if (armed) clearTimeout(armed.t);
+  const html = t.innerHTML;
+  t.innerHTML = `${ic('triangle-exclamation')}${label}`;
+  armed = { key, t: setTimeout(() => { armed = null; if (t.isConnected) t.innerHTML = html; }, 3000) };
+}
+const goTo = phase => { S.phase = phase; render(); window.scrollTo(0, 0); };
+function randomPw(){ return String(crypto.getRandomValues(new Uint32Array(1))[0] % 10000).padStart(4, '0'); }
+// returns true when the click belonged to one of the multiplayer screens
+function onlineClick(t){
+  const v = NET.view, id = t.id, d = t.dataset;
+  if (id === 'go-home') goTo('home');
+  else if (id === 'go-solo'){ S.mode = 'solo'; goTo('setup'); }
+  else if (id === 'go-online') goTo('online');
+  else if (id === 'go-join') goTo('join');
+  else if (id === 'go-create'){ S.mode = 'create'; S.pw = S.pw || randomPw(); goTo('setup'); }
+  else if (id === 'abandon') confirmTap(t, id, '再點一次確認放棄', () => exitRoom());
+  else if (!v || S.phase === 'setup') return false;
+  else if (id === 'invite') invite();
+  else if (id === 'edit'){ S.mode = 'edit'; goTo('setup'); }
+  else if (id === 'close-room') confirmTap(t, id, '再點一次關閉房間', () => send({ t: 'close' }));
+  else if (id === 'deal') v.phase === 'play' ? confirmTap(t, id, '再點一次重新發牌', () => send({ t: 'deal' })) : send({ t: 'deal' });
+  else if (id === 'to-lobby') confirmTap(t, id, '再點一次結束本局', () => send({ t: 'lobby' }));
+  else if (id === 'leave-room') confirmTap(t, id, '再點一次離開', () => send({ t: 'leave' }));
+  else if (id === 'withdraw') confirmTap(t, id, '再點一次確認退水', () => send({ t: 'withdraw' }));
+  else if (d.kick) confirmTap(t, 'kick' + d.kick, '移出？', () => send({ t: 'kick', seat: +d.kick }));
+  else if (d.seat) send({ t: 'seat', seat: +d.seat });
+  else if (d.run !== undefined) send({ t: 'signup', run: !!d.run });
+  else if (d.vote) send({ t: 'vote', to: +d.vote });
+  else if (d.el === 'cancel') confirmTap(t, 'cancel', '再點一次確認', () => send({ t: 'election', op: 'cancel' }));
+  else if (d.el) send({ t: 'election', op: d.el });
+  else return false;
+  return true;
+}
+
 /* ---------- done / judge ---------- */
 let judgeOpen = false;
 function renderDone(){
@@ -918,7 +1397,7 @@ function judgeHTML(){
   return `<div class="judge">
     <p class="label"><i class="fa-solid fa-id-card" aria-hidden="true"></i> 身份表</p>
     <div class="jlist">${S.deck.map((id, i) => { const r = BY[id]; return `
-      <div class="jrow" style="${vars(r)}"><span class="no">玩家 ${i + 1}</span>${chip(r)}<span class="rn">${roleLabel(id)}</span></div>`; }).join('')}
+      <div class="jrow" style="${vars(r)}"><span class="no">${playerLabel(i)}</span>${chip(r)}<span class="rn">${roleLabel(id)}</span></div>`; }).join('')}
     </div>
     <div class="order"><p class="label" style="margin:0"><i class="fa-solid fa-moon" aria-hidden="true"></i> 夜晚叫醒順序</p>
       <ol>${steps.map(([, n, note]) => `<li>${n} <small>— ${note}</small></li>`).join('')}</ol>
@@ -926,6 +1405,7 @@ function judgeHTML(){
   </div>`;
 }
 /* ---------- moderator script ---------- */
+const playerLabel = i => online() ? seatLabel(i + 1) : `玩家 ${i + 1}`;
 function holders(who){
   const ids = who === 'wolves'
     ? S.deck.map((id, i) => [id, i]).filter(([id]) => BY[id].camp === 'wolf' && id !== 'hiddenwolf')
@@ -980,9 +1460,9 @@ function buildRound(k){
 
   D(null, '天亮了，請大家睜眼。');
   if (k === 1 && S.sheriff){
-    DS('現在開始警長競選。想競選警長的玩家請舉手。', '舉手的玩家上警，其餘玩家在警下。');
+    DS(online() ? '現在開始警長競選。請在手機上選擇要不要上警。' : '現在開始警長競選。想競選警長的玩家請舉手。', online() ? '用下方的面板開放報名；截止後才會公布誰上警。' : '舉手的玩家上警，其餘玩家在警下。');
     DS('請上警的玩家依序發表競選宣言。', '發言中可以退水（退出競選），退水後不能再上警。');
-    DS('請警下的玩家投票。三、二、一，請指向你支持的警長。', '上警玩家沒有投票權。平票時平票玩家再發言一輪後重投，再平票則本局沒有警長。');
+    DS(online() ? '請警下的玩家在手機上投票，選出你支持的警長。' : '請警下的玩家投票。三、二、一，請指向你支持的警長。', '上警玩家沒有投票權。平票時平票玩家再發言一輪後重投，再平票則本局沒有警長。');
     DS('（___ 號玩家）當選警長。', '警長的票算 1.5 票，並決定之後白天的發言順序。');
   }
   st.push({ ph: 'day', who: null, announce: true, line: '昨晚（___ 號玩家死亡／是平安夜）。', note: '' });
@@ -1048,6 +1528,7 @@ function renderScript(){
         ${s.note ? `<p class="note"><b class="nt"><i class="fa-solid fa-lightbulb" aria-hidden="true"></i> 上帝提示</b>${s.note}</p>` : ''}
         <p class="swipe-hint"><i class="fa-solid fa-arrows-left-right" aria-hidden="true"></i> 左右滑動這張卡也能切換台詞</p>
       </article>
+      ${isHost() ? electionHostHTML(s) : ''}
       ${winHTML()}
       <label class="tts"><button class="switch" id="tts" aria-pressed="${!!S.tts}" style="--c2:var(--brass)" aria-label="朗讀台詞"></button><i class="fa-solid fa-volume-high" aria-hidden="true"></i> 朗讀台詞</label>
       <div class="nav">
@@ -1063,6 +1544,7 @@ function renderScript(){
       </ol></section>
       </aside>
     </div>`;
+  syncHost();
 }
 /* ---------- graveyard ---------- */
 const CAUSES = ['狼刀', '毒殺', '放逐', '開槍', '殉情', '自爆', '決鬥', '其他'];
@@ -1125,7 +1607,7 @@ function graveHTML(){
 
 function idRows(){
   return S.deck.map((id, i) => { const r = BY[id]; return `
-    <div class="jrow" style="${vars(r)}"><span class="no">玩家 ${i + 1}</span>${chip(r)}<span class="rn">${roleLabel(id)}</span></div>`; }).join('');
+    <div class="jrow" style="${vars(r)}"><span class="no">${playerLabel(i)}</span>${chip(r)}<span class="rn">${roleLabel(id)}</span></div>`; }).join('');
 }
 function keepScroll(fn){ const y = window.scrollY; fn(); window.scrollTo(0, y); }
 function go(delta){
@@ -1144,9 +1626,9 @@ function go(delta){
 let holdTimer = null;
 function holdStart(){
   const b = document.getElementById('hold'); if (!b) return;
-  if (judgeOpen){ judgeOpen = false; renderDone(); return; }
+  if (judgeOpen){ judgeOpen = false; render(); return; }
   b.classList.add('going');
-  holdTimer = setTimeout(() => { judgeOpen = true; renderDone(); }, 900);
+  holdTimer = setTimeout(() => { judgeOpen = true; render(); }, 900);
 }
 function holdEnd(){
   clearTimeout(holdTimer); holdTimer = null;
@@ -1155,20 +1637,31 @@ function holdEnd(){
 
 /* ---------- wiring ---------- */
 function render(){
-  if (S.phase === 'setup') renderSetup();
+  if (S.phase === 'home') renderHome();
+  else if (S.phase === 'online') renderOnline();
+  else if (S.phase === 'join') renderJoin();
+  else if (S.phase === 'room') renderRoom();
+  else if (S.phase === 'setup') renderSetup();
   else if (S.phase === 'deal') renderDeal();
   else if (S.phase === 'script') renderScript();
   else renderDone();
 }
 app.addEventListener('click', e => {
   const t = e.target.closest('button, #card, .tile[data-tog], .rule');
-  if (!t) return;
+  if (!t || onlineClick(t)) return;
   if (S.phase === 'setup'){
     if (t.id === 'n-minus' && S.n > MIN){ S.n--; }
     else if (t.id === 'n-plus' && S.n < MAX){ S.n++; }
     else if (t.id === 'auto'){ S.roles = suggest(S.n); }
     else if (t.id === 'sheriff' || t.dataset.rule === 'sheriff'){ S.sheriff = !S.sheriff; }
-    else if (t.id === 'start'){ if (total() === S.n) startDeal(); return; }
+    else if (t.id === 'cancel-edit'){ S.phase = 'room'; onView(NET.view); window.scrollTo(0, 0); return; }
+    else if (t.id === 'start'){
+      if (total() !== S.n) return;
+      if (S.mode === 'create') createRoom();
+      else if (S.mode === 'edit'){ if (send({ t: 'config', config: { n: S.n, roles: S.roles, sheriff: !!S.sheriff } })){ save(); S.phase = 'room'; onView(NET.view); window.scrollTo(0, 0); } }
+      else startDeal();
+      return;
+    }
     else if (t.dataset.inc){ const r = BY[t.dataset.inc]; S.roles[r.id] = Math.min(r.max, (S.roles[r.id] || 0) + 1); }
     else if (t.dataset.dec){ const id = t.dataset.dec; S.roles[id] = Math.max(0, (S.roles[id] || 0) - 1); }
     else if (t.dataset.tog){ const id = t.dataset.tog; S.roles[id] = S.roles[id] ? 0 : 1; }
@@ -1177,6 +1670,8 @@ app.addEventListener('click', e => {
     const y = window.scrollY; renderSetup(); window.scrollTo(0, y);
     const again = t.id ? document.getElementById(t.id) : document.querySelector(`[data-${t.dataset.inc ? 'inc' : t.dataset.dec ? 'dec' : 'tog'}="${t.dataset.inc || t.dataset.dec || t.dataset.tog}"]`);
     if (again && !again.disabled) again.focus({ preventScroll: true });
+  } else if (S.phase === 'room' && t.id === 'card'){
+    toggleCard();
   } else if (S.phase === 'deal'){
     if (t.id === 'card') toggleCard();
     else if (t.id === 'act') nextPlayer();
@@ -1195,7 +1690,7 @@ app.addEventListener('click', e => {
     else if (t.dataset.revive !== undefined){ delete S.dead[+t.dataset.revive]; pick = null; keepScroll(renderScript); }
     else if (t.id === 'pick-cancel'){ pick = null; keepScroll(renderScript); }
     else if (t.id === 'tts'){ S.tts = !S.tts; if (S.tts) speak(scriptSteps()[S.step].line); else { try { speechSynthesis.cancel(); } catch (e) {} } renderScript(); }
-    else if (t.id === 'leave'){ try { speechSynthesis.cancel(); } catch (e) {} showIds = false; S.phase = 'done'; render(); window.scrollTo(0, 0); }
+    else if (t.id === 'leave'){ try { speechSynthesis.cancel(); } catch (e) {} showIds = false; S.phase = online() ? 'room' : 'done'; syncHost(); render(); window.scrollTo(0, 0); }
   } else {
     if (t.id === 'play'){ judgeOpen = false; wake(); if (!S.k){ S.k = 1; S.step = 0; } S.phase = 'script'; render(); window.scrollTo(0, 0); speak(scriptSteps()[S.step].line); }
     else if (t.id === 'again'){ judgeOpen = false; startDeal(); }
@@ -1232,6 +1727,11 @@ app.addEventListener('contextmenu', e => { if (e.target.closest('#hold')) e.prev
 function boot(data){
   if (data && data.S && data.S.roles) S = data.S;
   busy = false;
+  // a reload (or the phone waking up) goes straight back into the room
+  try { NET.sess = JSON.parse(localStorage.getItem('wolf-online') || 'null'); } catch (e) {}
+  if (online()) return enterRoom(NET.sess);
+  const pin = new URLSearchParams(location.search).get('pin');
+  if (S.phase === 'home' && /^\d{6}$/.test(pin || '')){ invitePin = pin; S.phase = 'join'; }
   render();
 }
 window.claude?.hot?.snapshot?.(() => ({ S }));

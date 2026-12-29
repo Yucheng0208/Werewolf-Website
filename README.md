@@ -13,10 +13,13 @@
 
 ## English
 
-A phone-first web app for running a game of Werewolf (狼人殺) with **one phone passed around the table**. It deals hidden role cards, then turns into a step-by-step script and graveyard for the moderator (上帝, "God").
+A phone-first web app for running a game of Werewolf (狼人殺), either with **one phone passed around the table** or with **everyone on their own phone**. It deals hidden role cards, then turns into a step-by-step script and graveyard for the moderator (上帝, "God").
 
 ### Features
 
+- **Two modes**: choose *單機派發* (one phone) or *多人連線* (multiplayer) when the page opens.
+- **Multiplayer rooms**: the moderator sets up the game and gets a 6-digit PIN; players join with the PIN and room password, pick a seat, and see only their own role.
+- **Online sheriff election**: sign-up, withdrawal, secret voting, one revote on a tie, and badge transfer, all run by the moderator.
 - **Role setup**: choose 4–18 players and 15 roles across four camps, or press *Auto-configure* for a balanced lineup. An optional **sheriff election** rule is off by default.
 - **Pass-and-reveal dealing**: each player taps the card to flip it, taps again to cover it, then presses *Next*. The next role is only loaded once the card is fully face-down, so nobody sees it mid-flip.
 - **Gacha-style reveal**: charge-up shake, light burst, sparks and a foil shine on the first flip.
@@ -45,10 +48,17 @@ build_web.py         Builds web/index.html with every image bundled in
 import_hires.py      Cuts high-res 1086×1448 card PNGs into poker-ratio cards
 web/                 Build output: index.html, manifest and app icons
 deploy/              What gets uploaded to Cloudflare
-wrangler.jsonc       Cloudflare Workers config (static assets + custom domain)
+worker/index.js      Multiplayer API (Cloudflare Worker + Durable Object)
+wrangler.jsonc       Cloudflare Workers config (static assets, rooms, custom domain)
 ```
 
-`web/index.html` is a single self-contained file (about 2.5 MB). It works opened on its own, with no `art/` folder beside it.
+`web/index.html` is a single self-contained file (about 2.5 MB). Single-phone mode works with the file opened on its own, with no `art/` folder beside it; multiplayer needs the Worker.
+
+### How multiplayer works
+
+Each room is one Durable Object, and phones stay connected to it over WebSocket. The server shuffles the deck and counts the votes. The moderator does not take a role. A room is deleted when the moderator closes it, or 12 hours after its last activity.
+
+Reloading the page returns to the same room and seat. If a player loses their phone, the moderator removes them and anyone who joins takes over that seat and role.
 
 ### Requirements
 
@@ -69,11 +79,15 @@ To preview it locally:
 python3 -m http.server 8000 --directory web
 ```
 
-Then open <http://localhost:8000>.
+Then open <http://localhost:8000>. This serves single-phone mode only. To try multiplayer locally, copy the build into `deploy/` (see below) and run:
+
+```bash
+wrangler dev
+```
 
 ### Deploy to Cloudflare
 
-The site is a static-assets Worker named `werewolf-night`, served on the custom domain `werewolf.yucheng208.net`.
+The site is a Worker named `werewolf-night` (static assets plus the multiplayer API), served on the custom domain `werewolf.yucheng208.net`.
 
 ```bash
 python3 build_web.py
@@ -103,10 +117,13 @@ To replace a thumbnail, overwrite `art/<role>-thumb.jpg` (square, about 200 px).
 
 ## 繁體中文
 
-一款以手機為主的狼人殺網頁工具，設計成**一支手機在桌上輪流傳**。它會發出隱藏的角色卡，發完後變成給上帝用的逐句台詞和墓地紀錄。
+一款以手機為主的狼人殺網頁工具，可以**一支手機在桌上輪流傳**，也可以**每個人用自己的手機連線**。它會發出隱藏的角色卡，發完後變成給上帝用的逐句台詞和墓地紀錄。
 
 ### 功能
 
+- **兩種模式**：開啟網頁時選擇「單機派發」或「多人連線」。
+- **多人連線房間**：上帝設定配置後取得 6 位數 PIN 碼；玩家輸入 PIN 碼與密碼加入、選座位，只會看到自己的身份。
+- **線上警長競選**：上警報名、退水、秘密投票、平票重投一次、移交警徽，全程由上帝控制。
 - **角色配置**：選擇 4–18 位玩家，從四個陣營、15 種角色中挑選，或按「依人數自動配置」直接配好。可選擇是否開啟「警長競選」，預設關閉。
 - **輪流開牌**：玩家點卡牌翻開，再點一次蓋牌，看好後按「下一位」。卡片完全蓋回去後才會換成下一位的身份，翻牌過程中不會被看到。
 - **抽卡特效**：第一次翻牌時有蓄力震動、閃光、火花和卡面掃光。
@@ -135,10 +152,17 @@ build_web.py         產生 web/index.html，並把所有圖片包進去
 import_hires.py      把 1086×1448 的高解析卡片 PNG 裁成撲克牌比例
 web/                 建置結果：index.html、manifest 與 App 圖示
 deploy/              上傳到 Cloudflare 的檔案
-wrangler.jsonc       Cloudflare Workers 設定（靜態網站 + 自訂網域）
+worker/index.js      多人連線 API（Cloudflare Worker + Durable Object）
+wrangler.jsonc       Cloudflare Workers 設定（靜態網站、房間、自訂網域）
 ```
 
-`web/index.html` 是單一檔案（約 2.5 MB），所有圖片都包在裡面，不需要旁邊有 `art/` 資料夾也能打開。
+`web/index.html` 是單一檔案（約 2.5 MB），所有圖片都包在裡面。單機派發不需要旁邊有 `art/` 資料夾也能打開；多人連線則需要 Worker。
+
+### 多人連線的運作方式
+
+每個房間是一個 Durable Object，手機透過 WebSocket 保持連線，洗牌和計票都在伺服器進行。上帝不參與抽牌。上帝關閉房間，或房間閒置 12 小時後，資料就會刪除。
+
+重新整理頁面會回到原本的房間與座位。玩家換手機時，上帝把他移出後再重新加入，就會接手那個座位與身份。
 
 ### 需求
 
@@ -159,11 +183,15 @@ python3 build_web.py
 python3 -m http.server 8000 --directory web
 ```
 
-然後打開 <http://localhost:8000>。
+然後打開 <http://localhost:8000>。這樣只能使用單機派發。要在本機測試多人連線，先把建置結果複製到 `deploy/`（見下方），再執行：
+
+```bash
+wrangler dev
+```
 
 ### 部署到 Cloudflare
 
-網站是名為 `werewolf-night` 的靜態 Worker，使用自訂網域 `werewolf.yucheng208.net`。
+網站是名為 `werewolf-night` 的 Worker（靜態網站加上多人連線 API），使用自訂網域 `werewolf.yucheng208.net`。
 
 ```bash
 python3 build_web.py
