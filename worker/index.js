@@ -249,6 +249,7 @@ export class Room extends DurableObject {
       }
       case 'deal': {
         if (R.players.length !== R.config.n) return '玩家還沒到齊';
+        if (R.phase === 'play') this.notice('上帝重新發牌了，請看新的身份');
         this.resetGame();
         R.deck = shuffle(Object.entries(R.config.roles).flatMap(([id, k]) => Array(k).fill(id)));
         R.mixedSide = R.deck.includes('mixed') ? (randomInt(2) ? 'wolf' : 'good') : null;
@@ -256,7 +257,7 @@ export class Room extends DurableObject {
         R.game++;
         return;
       }
-      case 'lobby': this.resetGame(); R.phase = 'lobby'; return;
+      case 'lobby': if (R.phase === 'play') this.notice('上帝已結束本局'); this.resetGame(); R.phase = 'lobby'; return;
       case 'hostState': // script position and graveyard, kept so the moderator can reload the page
         if (R.phase !== 'play' || msg.game !== R.game) return false;
         R.hostState = msg.state;

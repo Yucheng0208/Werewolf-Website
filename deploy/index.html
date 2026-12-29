@@ -335,6 +335,12 @@ button:disabled{cursor:not-allowed}
 .nav .ghost,.nav .primary{padding:14px 10px;font-size:16px}
 .nav .ghost:disabled{opacity:.4}
 .tts{display:flex;align-items:center;gap:10px;font-size:14px;color:var(--mist);align-self:flex-start;cursor:pointer}
+.tts-row{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px}
+.tts-row .tts{align-self:center}
+.voices{display:flex;border:1px solid var(--line);border-radius:999px;overflow:hidden;background:var(--panel)}
+.voices button{min-height:42px;padding:6px 20px;border:0;background:transparent;font-size:14px;color:var(--mist)}
+.voices button:focus-visible{outline-offset:-3px;border-radius:999px}
+.voices [aria-pressed="true"]{background:var(--brass);color:var(--brass-ink);font-weight:700}
 .outline{list-style:none;margin:6px 0 0;padding:0;display:flex;flex-direction:column;gap:2px;counter-reset:s}
 .outline li button{width:100%;text-align:left;background:transparent;border:0;border-radius:8px;padding:7px 10px 7px 30px;position:relative;font-size:13.5px;color:var(--mist);line-height:1.45}
 .outline li button::before{content:"";position:absolute;left:11px;top:13px;width:7px;height:7px;border-radius:50%;background:#5b6aa0}
@@ -465,7 +471,7 @@ button,.card,.tile,.say{touch-action:manipulation}
 .s-main,.s-side{display:contents}
 .script .say{order:2}.script .ids{order:1}.script .win{order:3}
 .script .vote{order:2}
-.script .grave{order:4}.script .tts{order:5}.script .outline-wrap{order:6}.script .nav{order:7}
+.script .grave{order:4}.script .tts-row{order:5}.script .outline-wrap{order:6}.script .nav{order:7}
 .script .sbar{order:0}
 
 /* tablet */
@@ -1045,7 +1051,7 @@ function exitRoom(msg){
   NET.view = null;
   showReset();
   try { speechSynthesis.cancel(); } catch (e) {}
-  judgeOpen = false; showIds = false; pick = null; busy = false;
+  judgeOpen = false; showIds = false; resetMenu = false; pick = null; busy = false;
   S = load() || fresh();
   render();
   window.scrollTo(0, 0);
@@ -1110,7 +1116,7 @@ function onView(v){
     if (newGame){
       const h = v.phase === 'play' && v.hostState || {};
       Object.assign(S, { deck: v.deck, mixedSide: v.mixedSide, k: h.k || 0, step: h.step || 0, dead: h.dead || {}, mute: h.mute || {} });
-      pick = null; judgeOpen = false; showIds = false; hostSent = '';
+      pick = null; judgeOpen = false; showIds = false; resetMenu = false; hostSent = '';
       if (S.phase === 'script' && !S.k) S.phase = 'room';
       if (!old && S.k && h.script) S.phase = 'script';
     }
@@ -1146,6 +1152,7 @@ function syncHost(){
 /* ---------- reset: always there while a game is on ----------
    on one phone it goes back to setup; in a room it asks everyone, and half of the room ends the game */
 const resetBtn = short => `<button class="ghost" id="reset" aria-label="${online() ? '放棄本局' : '重置牌局'}">${ic(online() ? 'flag' : 'rotate-left')}${online() ? (short ? '放棄' : '放棄本局（全體表決）') : short ? '重置' : '重置牌局'}</button>`;
+let resetMenu = false; // the moderator's no-vote reset choices on the script screen
 function resetSolo(){
   try { speechSynthesis.cancel(); } catch (e) {}
   stopFx();
@@ -1429,6 +1436,8 @@ function onlineClick(t){
   else if (id === 'edit'){ S.mode = 'edit'; goTo('setup'); }
   else if (id === 'close-room') confirmTap(t, id, '再點一次關閉房間', () => send({ t: 'close' }));
   else if (id === 'deal') v.phase === 'play' ? confirmTap(t, id, '再點一次重新發牌', () => send({ t: 'deal' })) : send({ t: 'deal' });
+  else if (id === 'host-reset' || id === 'host-reset-cancel'){ resetMenu = id === 'host-reset' && !resetMenu; keepScroll(renderScript); }
+  else if (d.now) send({ t: d.now });
   else if (id === 'to-lobby') confirmTap(t, id, '再點一次結束本局', () => send({ t: 'lobby' }));
   else if (id === 'leave-room') confirmTap(t, id, '再點一次離開', () => send({ t: 'leave' }));
   else if (id === 'withdraw') confirmTap(t, id, '再點一次確認退水', () => send({ t: 'withdraw' }));
@@ -1563,12 +1572,36 @@ function scriptSteps(){ return buildRound(S.k); }
 function lineHTML(t){
   return t.replace(/（[^）]*）/g, m => `<span class="sd">${m}</span>`);
 }
+// Browsers do not report a voice's gender, so known Mandarin voices (Apple, Microsoft, Google) are matched by name
+const VOICE_SEX = {
+  male: /zhiwei|yunjhe|yunxi|yunyang|yunjian|yunze|kangkang|li-?mu|cmn-tw-x-ct[de]|eddy|reed|rocko|grandpa|志威|雲哲|云希|云扬/i,
+  female: /mei-?jia|hsiao-?chen|hsiao-?yu|hanhan|yating|ting-?ting|xiaoxiao|xiaoyi|huihui|yaoyao|cmn-tw-x-ctc|flo|sandy|shelley|grandma|google|美佳|曉臻|曉雨|婷婷/i,
+};
+const NOVELTY = /eddy|reed|rocko|grandpa|flo|sandy|shelley|grandma/i; // robotic Apple voices: only when nothing better fits
+let voiceSex = 'female';
+try { if (localStorage.getItem('wolf-voice') === 'male') voiceSex = 'male'; } catch (e) {}
+const voiceId = v => `${v.name} ${v.voiceURI}`;
+const sexOf = v => VOICE_SEX.male.test(voiceId(v)) ? 'male' : VOICE_SEX.female.test(voiceId(v)) ? 'female' : '';
+// a Taiwan voice of the chosen gender, then another Mandarin one; otherwise the default voice with its pitch shifted
+function pickVoice(){
+  const all = speechSynthesis.getVoices().map(v => ({ v, lang: v.lang.replace('_', '-').toLowerCase() })).filter(x => /^(zh|cmn)/.test(x.lang) && !/hk|yue/.test(x.lang));
+  const score = x => (NOVELTY.test(voiceId(x.v)) ? 0 : 2) + (/tw|hant/.test(x.lang) ? 1 : 0);
+  const best = list => list.sort((a, b) => score(b) - score(a))[0];
+  const match = best(all.filter(x => sexOf(x.v) === voiceSex));
+  if (match) return { voice: match.v, pitch: 1 };
+  const any = best(all);
+  return { voice: any ? any.v : null, pitch: voiceSex === 'male' ? 0.6 : any && sexOf(any.v) === 'male' ? 1.5 : 1.1 };
+}
+try { speechSynthesis.getVoices(); } catch (e) {} // some browsers only start loading voices when asked
 function speak(t){
   try {
     if (!S.tts || !window.speechSynthesis) return;
     speechSynthesis.cancel();
     const u = new SpeechSynthesisUtterance(t.replace(/（[^）]*）/g, '').replace(/_+/g, '幾'));
     u.lang = 'zh-TW'; u.rate = 0.95;
+    const { voice, pitch } = pickVoice();
+    if (voice){ u.voice = voice; u.lang = voice.lang.replace('_', '-'); }
+    u.pitch = pitch;
     speechSynthesis.speak(u);
   } catch (e) {}
 }
@@ -1585,11 +1618,12 @@ function renderScript(){
         <span class="phase"><i class="fa-solid fa-${night ? 'moon' : 'sun'}" aria-hidden="true"></i>${night ? '第 ' + S.k + ' 夜' : '第 ' + S.k + ' 天'}</span>
         <div class="tl-btns">
           <button class="ghost" id="ids" aria-pressed="${showIds}"><i class="fa-solid fa-id-card" aria-hidden="true"></i><span class="lbl">${showIds ? '收起' : '身份表'}</span></button>
-          ${resetBtn(true)}
+          ${isHost() ? `<button class="ghost" id="host-reset" aria-expanded="${resetMenu}">${ic('rotate-left')}重置</button>` : resetBtn(true)}
           <button class="ghost" id="leave"><i class="fa-solid fa-arrow-right-from-bracket" aria-hidden="true"></i><span class="lbl">離開</span></button>
         </div>
       </div>
-      <div class="prog"><i style="width:${((S.step + 1) / steps.length * 100).toFixed(1)}%"></i></div></div>
+      <div class="prog"><i style="width:${((S.step + 1) / steps.length * 100).toFixed(1)}%"></i></div>
+      ${isHost() && resetMenu ? `<div class="picker"><span>重置本局（不用表決，會通知所有玩家）</span><button class="cause" data-now="deal">${ic('shuffle')}同配置再發一局</button><button class="cause" data-now="lobby">${ic('users')}回到等待室</button><button class="ghost" id="host-reset-cancel">${ic('xmark')}取消</button></div>` : ''}</div>
       <div class="s-main">
       ${showIds ? `<div class="jlist ids">${idRows()}</div>` : ''}
       <article class="say">
@@ -1606,7 +1640,8 @@ function renderScript(){
       </article>
       ${isHost() ? electionHostHTML(s) : ''}
       ${winHTML()}
-      <label class="tts"><button class="switch" id="tts" aria-pressed="${!!S.tts}" style="--c2:var(--brass)" aria-label="朗讀台詞"></button><i class="fa-solid fa-volume-high" aria-hidden="true"></i> 朗讀台詞</label>
+      <div class="tts-row"><label class="tts"><button class="switch" id="tts" aria-pressed="${!!S.tts}" style="--c2:var(--brass)" aria-label="朗讀台詞"></button><i class="fa-solid fa-volume-high" aria-hidden="true"></i> 朗讀台詞</label>
+        <div class="voices" role="group" aria-label="朗讀聲音">${[['female', '女聲'], ['male', '男聲']].map(([id, name]) => `<button data-voice="${id}" aria-pressed="${voiceSex === id}">${name}</button>`).join('')}</div></div>
       <div class="nav">
         <button class="ghost" id="prev" ${S.k === 1 && S.step === 0 ? 'disabled' : ''}><i class="fa-solid fa-chevron-left" aria-hidden="true"></i>上一句</button>
         <button class="primary" id="next">${S.step === steps.length - 1 ? `<i class="fa-solid fa-moon" aria-hidden="true"></i>進入第 ${S.k + 1} 夜` : `下一句<i class="fa-solid fa-chevron-right" aria-hidden="true"></i>`}</button>
@@ -1764,7 +1799,12 @@ app.addEventListener('click', e => {
     else if (t.dataset.revive !== undefined){ delete S.dead[+t.dataset.revive]; pick = null; keepScroll(renderScript); }
     else if (t.id === 'pick-cancel'){ pick = null; keepScroll(renderScript); }
     else if (t.id === 'tts'){ S.tts = !S.tts; if (S.tts) speak(scriptSteps()[S.step].line); else { try { speechSynthesis.cancel(); } catch (e) {} } renderScript(); }
-    else if (t.id === 'leave'){ try { speechSynthesis.cancel(); } catch (e) {} showIds = false; S.phase = online() ? 'room' : 'done'; syncHost(); render(); window.scrollTo(0, 0); }
+    else if (t.dataset.voice){ // choosing a voice turns reading on, so it is heard right away
+      voiceSex = t.dataset.voice; S.tts = true;
+      try { localStorage.setItem('wolf-voice', voiceSex); } catch (e) {}
+      speak(scriptSteps()[S.step].line); keepScroll(renderScript);
+    }
+    else if (t.id === 'leave'){ try { speechSynthesis.cancel(); } catch (e) {} showIds = false; resetMenu = false; S.phase = online() ? 'room' : 'done'; syncHost(); render(); window.scrollTo(0, 0); }
   } else {
     if (t.id === 'play'){ judgeOpen = false; wake(); if (!S.k){ S.k = 1; S.step = 0; } S.phase = 'script'; render(); window.scrollTo(0, 0); speak(scriptSteps()[S.step].line); }
     else if (t.id === 'again'){ judgeOpen = false; startDeal(); }

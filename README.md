@@ -20,13 +20,13 @@ A phone-first web app for running a game of Werewolf (狼人殺), either with **
 - **Two modes**: choose *單機派發* (one phone) or *多人連線* (multiplayer) when the page opens.
 - **Multiplayer rooms**: the moderator sets up the game and gets a 6-digit PIN; players join with the PIN and room password, pick a seat, and see only their own role.
 - **Online sheriff election**: sign-up, withdrawal, secret voting, one revote on a tie, and badge transfer, all run by the moderator.
-- **Reset button**: always available during a game. On one phone it returns to setup after a second tap. In a room anyone can propose abandoning the game; everyone is notified, and it ends when half of the room (moderator included) agrees within 60 seconds.
+- **Reset button**: always available during a game. On one phone it returns to setup after a second tap. In a room anyone can propose abandoning the game; everyone is notified, and it ends when half of the room (moderator included) agrees within 60 seconds. The moderator can also redeal or end the game straight from the script screen, without a vote.
 - **Online exile vote**: living players vote secretly on their phones, the sheriff counts 1.5, and a tie goes to one revote. The moderator can take away a player's vote and record the exile in the graveyard with one tap.
 - **Role setup**: choose 4–18 players and 15 roles across four camps, or press *Auto-configure* for a balanced lineup. An optional **sheriff election** rule is off by default.
 - **Pass-and-reveal dealing**: each player taps the card to flip it, taps again to cover it, then presses *Next*. The next role is only loaded once the card is fully face-down, so nobody sees it mid-flip.
 - **Gacha-style reveal**: charge-up shake, light burst, sparks and a foil shine on the first flip.
 - **Poker-sized cards**: every role, and the card back, uses its own artwork at 63 × 88 mm proportions with rounded corners.
-- **Moderator script**: the night and day lines are generated from the roles in play, with moderator tips. Navigate with buttons, swipes or arrow keys, and optionally have each line read aloud (zh-TW).
+- **Moderator script**: the night and day lines are generated from the roles in play, with moderator tips. Navigate with buttons, swipes or arrow keys, and optionally have each line read aloud in Mandarin with a female or male voice (using the voices installed on the device).
 - **Graveyard**: mark players out with a cause of death. The script then suggests the death announcement, crosses out dead role holders and flags a likely win.
 - **Hidden-side 混血兒**: the Mixed-blood is secretly assigned to the wolf or good side at each deal. Only the moderator sees which.
 - **Responsive**: single column on phones, two columns on tablets and desktops. Font Awesome icons throughout.
@@ -126,13 +126,13 @@ To replace a thumbnail, overwrite `art/<role>-thumb.jpg` (square, about 200 px).
 - **兩種模式**：開啟網頁時選擇「單機派發」或「多人連線」。
 - **多人連線房間**：上帝設定配置後取得 6 位數 PIN 碼；玩家輸入 PIN 碼與密碼加入、選座位，只會看到自己的身份。
 - **線上警長競選**：上警報名、退水、秘密投票、平票重投一次、移交警徽，全程由上帝控制。
-- **重置牌局**：遊戲中隨時可按。單機再點一次就回到配置畫面；多人連線時任何人都能提議放棄本局，所有人會收到通知，60 秒內有一半的人（含上帝）同意就結束。
+- **重置牌局**：遊戲中隨時可按。單機再點一次就回到配置畫面；多人連線時任何人都能提議放棄本局，所有人會收到通知，60 秒內有一半的人（含上帝）同意就結束。上帝也能在台詞畫面直接重新發牌或結束本局，不用表決。
 - **線上放逐投票**：存活玩家在手機上秘密投票，警長算 1.5 票，平票可重投一次。上帝可以取消個別玩家的投票權，並一鍵把放逐結果記入墓地。
 - **角色配置**：選擇 4–18 位玩家，從四個陣營、15 種角色中挑選，或按「依人數自動配置」直接配好。可選擇是否開啟「警長競選」，預設關閉。
 - **輪流開牌**：玩家點卡牌翻開，再點一次蓋牌，看好後按「下一位」。卡片完全蓋回去後才會換成下一位的身份，翻牌過程中不會被看到。
 - **抽卡特效**：第一次翻牌時有蓄力震動、閃光、火花和卡面掃光。
 - **撲克牌尺寸卡片**：每個角色和卡背都使用專屬卡圖，比例為 63 × 88 mm，並有圓角。
-- **上帝台詞**：依本局角色自動產生夜晚與白天的台詞，附上帝提示。可用按鈕、左右滑動或方向鍵切換，也能開啟語音朗讀。
+- **上帝台詞**：依本局角色自動產生夜晚與白天的台詞，附上帝提示。可用按鈕、左右滑動或方向鍵切換，也能開啟語音朗讀，並選擇女聲或男聲（使用裝置內建的語音）。
 - **墓地**：標記玩家出局與死因。台詞會依紀錄給出公布死訊的句子、劃掉已出局的角色，並提示可能的勝負。
 - **混血兒隨機陣營**：每次發牌時偷偷幫混血兒抽一個陣營，只有上帝看得到。
 - **RWD 響應式版面**：手機單欄，平板和電腦雙欄，整個介面使用 Font Awesome 圖示。
