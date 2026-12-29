@@ -510,6 +510,36 @@ button,.card,.tile,.say{touch-action:manipulation}
   .card:not(.flipped) .back,.card.fresh *,.fx.go *,.back,.front,.sparkle{animation:none!important}
 }
 
+/* ==== opening ==== */
+#intro{position:fixed;inset:0;z-index:30;overflow:hidden;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;cursor:pointer;
+  -webkit-user-select:none;user-select:none;background:radial-gradient(circle at 50% 38%,#27336e 0,#121833 42%,#070912 78%)}
+#intro > *{position:relative}
+#intro .sky{position:absolute;inset:0;opacity:.8;animation:twinkle 3.2s ease-in-out infinite;
+  background:radial-gradient(1.5px 1.5px at 14% 18%,#fff 99%,transparent),radial-gradient(1px 1px at 28% 9%,#fff 99%,transparent),radial-gradient(1.5px 1.5px at 81% 13%,#ffe9b0 99%,transparent),radial-gradient(1px 1px at 68% 24%,#fff 99%,transparent),radial-gradient(1px 1px at 91% 38%,#fff 99%,transparent),radial-gradient(1.5px 1.5px at 7% 46%,#cfd9ff 99%,transparent),radial-gradient(1px 1px at 44% 6%,#fff 99%,transparent),radial-gradient(1px 1px at 88% 61%,#fff 99%,transparent),radial-gradient(1px 1px at 19% 68%,#fff 99%,transparent)}
+.in-moon{width:min(62vw,38vh,280px);aspect-ratio:1;animation:moonrise 1.8s cubic-bezier(.2,.75,.25,1) both}
+.in-moon img{position:relative;width:100%;height:100%;filter:drop-shadow(0 0 28px #7f8fff88)}
+@keyframes moonrise{from{transform:translateY(55vh) scale(.7);opacity:0}}
+/* rings of sound leave the wolf's muzzle */
+.in-moon i{position:absolute;left:64%;top:32%;width:34%;aspect-ratio:1;margin:-17%;border-radius:50%;border:2px solid #cdd8ff;opacity:0}
+.howl .in-moon i{animation:ring 1.9s ease-out}
+.in-moon i:nth-child(2){animation-delay:.3s!important}.in-moon i:nth-child(3){animation-delay:.6s!important}
+@keyframes ring{0%{transform:scale(.2);opacity:0}15%{opacity:.75}100%{transform:scale(6);opacity:0}}
+.howl .in-moon img{animation:howl-glow 2.4s ease-in-out}
+@keyframes howl-glow{25%,60%{transform:scale(1.05) rotate(-3deg);filter:drop-shadow(0 0 60px #b9c6ff) brightness(1.25)}}
+#intro h1{margin:0;font-family:var(--display);font-weight:900;font-size:clamp(34px,10vw,56px);letter-spacing:.14em;margin-right:-.14em;text-shadow:0 0 26px #8fa2ff88}
+#intro h1 span{display:inline-block;animation:letter .8s calc(1s + var(--i)*.16s) ease-out both}
+@keyframes letter{from{opacity:0;transform:translateY(14px);filter:blur(8px)}}
+#intro button{z-index:1;border:0;background:none;animation:letter .8s .6s ease-out both}
+#intro #intro-mute{margin-top:14px;display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:8px 18px;font-size:13px;color:var(--mist)}
+#intro .fog{position:absolute;left:-30%;right:-30%;bottom:-14%;height:42%;pointer-events:none;opacity:.55;animation:drift 14s ease-in-out infinite alternate;
+  background:radial-gradient(closest-side,#5b6aa877,transparent) 0 60%/50% 80% no-repeat,radial-gradient(closest-side,#7f8cc455,transparent) 60% 30%/60% 90% no-repeat,radial-gradient(closest-side,#4a578f77,transparent) 110% 70%/50% 80% no-repeat}
+@keyframes drift{from{transform:translateX(-8%)}to{transform:translateX(8%)}}
+#intro.leave{animation:intro-out .8s 1.5s ease-in forwards}
+#intro.leave.quick{animation:intro-out .4s ease-in forwards}
+#intro.leave button{visibility:hidden}
+@keyframes intro-out{to{opacity:0;transform:scale(1.12)}}
+@media (prefers-reduced-motion: reduce){#intro *{animation:none!important}#intro.leave{animation-delay:0s;animation-duration:.01s}}
+
 /* ==== multiplayer ==== */
 input,select{font:inherit;font-size:16px;color:inherit;background:var(--panel-2);border:1px solid var(--line);border-radius:10px;padding:12px 14px;min-width:0}
 input.big-num{width:1.9em;padding:4px 0;font-size:40px;font-family:var(--display)}
@@ -590,7 +620,17 @@ button.seat:hover{border-color:var(--brass);color:var(--moon)}
 .badge-row select{color:var(--moon);padding:8px 12px}
 #reset-vote{position:fixed;z-index:15;left:50%;translate:-50% 0;top:calc(8px + env(safe-area-inset-top,0px));width:min(calc(100vw - 24px),440px);background:linear-gradient(170deg,#3a1416,var(--panel));border-color:var(--blood);box-shadow:0 14px 50px #000c}
 #reset-vote .btns{display:flex;flex-wrap:nowrap}
-@media (max-width:480px){.tl-btns .ghost > .fa-solid{display:none}}
+@media (max-width:480px){
+  .tl-btns .ghost:not(.sound) > .fa-solid{display:none}
+  .script .tl-btns{gap:5px}
+  .script .tl-btns .ghost{padding:6px 10px;min-height:38px}
+  .script .phase{font-size:16px;letter-spacing:.04em;padding:4px 11px}
+}
+.tl-btns .ghost,.phase{white-space:nowrap}
+.ghost.sound{flex:none;min-width:40px;min-height:38px;padding:6px 10px}
+.ghost.sound[aria-pressed="false"]{color:var(--mist)}
+.brand .sound{margin-left:auto}.brand .sound + .to-home{margin-left:0}
+.home .modes + .sound{margin-top:18px}
 #toast,#link{position:fixed;left:50%;translate:-50% 0;z-index:20;max-width:calc(100vw - 32px);width:max-content;padding:11px 18px;border-radius:12px;font-size:14px;box-shadow:0 10px 30px #000a;pointer-events:none}
 #toast{bottom:calc(110px + env(safe-area-inset-bottom,0px));background:var(--moon);color:#1b2140;opacity:0;visibility:hidden;transition:opacity .2s,visibility .2s}
 #toast.show{opacity:1;visibility:visible}
@@ -823,7 +863,7 @@ function renderDeal(){
     <div class="stage">
       <div class="topline">
         <span class="pos"><i class="fa-solid fa-user" aria-hidden="true"></i> <b>第 ${p} / ${S.n} 位</b></span>
-        ${resetBtn()}
+        <div class="tl-btns">${soundBtn()}${resetBtn()}</div>
       </div>
       <div class="dots">${S.deck.map((_, i) => `<span class="${i < S.idx ? 'done' : i === S.idx ? 'now' : ''}"></span>`).join('')}</div>
       <div class="prompt" id="prompt"></div>
@@ -1164,14 +1204,14 @@ function showReset(){
 }
 
 /* ---------- multiplayer: screens ---------- */
-const brand = (sub, back = '') => `<header class="brand"><img class="logo" src="${BACK.logo}" alt="" width="56" height="56"><div><h1>天黑請閉眼</h1><p>${sub}</p></div>${back ? `<button class="ghost to-home" id="${back}">${ic('chevron-left')}返回</button>` : ''}</header>`;
+const brand = (sub, back = '') => `<header class="brand"><img class="logo" src="${BACK.logo}" alt="" width="56" height="56"><div><h1>天黑請閉眼</h1><p>${sub}</p></div>${online() && !isHost() ? '' : soundBtn()}${back ? `<button class="ghost to-home" id="${back}">${ic('chevron-left')}返回</button>` : ''}</header>`;
 function renderHome(){
   app.innerHTML = `<div class="home">
     <header class="hero"><img class="logo big" src="${BACK.logo}" alt="" width="120" height="120"><h1>天黑請閉眼</h1><p>狼人殺身份抽牌與上帝工具</p></header>
     <div class="modes">
       <button class="mode" id="go-solo">${ic('mobile-screen-button')}<span><b>單機派發</b><small>一支手機輪流看身份</small></span>${ic('chevron-right')}</button>
       <button class="mode" id="go-online">${ic('tower-broadcast')}<span><b>多人連線</b><small>每個人用自己的手機看身份、選警長、放逐投票</small></span>${ic('chevron-right')}</button>
-    </div></div>`;
+    </div>${soundBtn()}</div>`;
 }
 function renderOnline(){
   app.innerHTML = `<div class="home">${brand('多人連線', 'go-home')}
@@ -1618,6 +1658,8 @@ function speak(t){
     const { voice, pitch } = pickVoice();
     if (voice){ u.voice = voice; u.lang = voice.lang.replace('_', '-'); }
     u.pitch = pitch;
+    u.onend = u.onerror = () => duck(false);
+    duck(true);
     speechSynthesis.speak(u);
   } catch (e) {}
 }
@@ -1633,6 +1675,7 @@ function renderScript(){
       <div class="sbar"><div class="topline">
         <span class="phase"><i class="fa-solid fa-${night ? 'moon' : 'sun'}" aria-hidden="true"></i>${night ? '第 ' + S.k + ' 夜' : '第 ' + S.k + ' 天'}</span>
         <div class="tl-btns">
+          ${soundBtn()}
           <button class="ghost" id="ids" aria-pressed="${showIds}"><i class="fa-solid fa-id-card" aria-hidden="true"></i><span class="lbl">${showIds ? '收起' : '身份表'}</span></button>
           ${isHost() ? `<button class="ghost" id="host-reset" aria-expanded="${resetMenu}">${ic('rotate-left')}重置</button>` : resetBtn(true)}
           <button class="ghost" id="leave"><i class="fa-solid fa-arrow-right-from-bracket" aria-hidden="true"></i><span class="lbl">離開</span></button>
@@ -1767,6 +1810,7 @@ function holdEnd(){
 
 /* ---------- wiring ---------- */
 function render(){
+  soundSync();
   if (S.phase === 'home') renderHome();
   else if (S.phase === 'online') renderOnline();
   else if (S.phase === 'join') renderJoin();
@@ -1853,18 +1897,188 @@ app.addEventListener('pointerdown', e => { if (e.target.closest('#hold')) holdSt
 ['pointerup','pointerleave','pointercancel'].forEach(ev => app.addEventListener(ev, e => { if (e.target.closest && e.target.closest('#hold')) holdEnd(); }, true));
 app.addEventListener('contextmenu', e => { if (e.target.closest('#hold')) e.preventDefault(); });
 
+/* ---------- sound: howls and night music, all synthesised, no audio files ----------
+   Browsers keep a page silent until the first tap. Where that applies, the howl and the music wait for it. */
+const SND = { on: true, ctx: null, out: null, echo: null, gate: false, howlDue: false, playing: false, next: 0 };
+try { SND.on = localStorage.getItem('wolf-sound') !== 'off'; } catch (e) {}
+// in a room only the moderator's phone plays: dozens of phones would drown the table
+const audible = () => SND.on && (!online() || isHost());
+const soundBtn = () => `<button class="ghost sound" data-sound aria-pressed="${SND.on}" aria-label="背景音樂與音效">${ic(SND.on ? 'volume-high' : 'volume-xmark')}</button>`;
+function valley(ctx){ // the echo every sound shares
+  const rate = ctx.sampleRate, echo = ctx.createConvolver(), ir = ctx.createBuffer(2, rate * 3, rate);
+  for (let c = 0; c < 2; c++){
+    const d = ir.getChannelData(c); let low = 0;
+    for (let i = 0; i < d.length; i++){ low += ((Math.random() * 2 - 1) - low) * 0.25; d[i] = low * Math.exp(-i / rate * 2.1); }
+  }
+  echo.buffer = ir;
+  return echo;
+}
+function buildSound(ctx){
+  const out = ctx.createGain(), limit = ctx.createDynamicsCompressor(), echo = valley(ctx);
+  out.gain.value = 0; echo.connect(out); out.connect(limit).connect(ctx.destination);
+  return { ctx, out, echo };
+}
+function setLevel(v, over = 0.5){
+  if (!SND.out) return;
+  const g = SND.out.gain, t = SND.ctx.currentTime;
+  g.cancelScheduledValues(t); g.setTargetAtTime(v, t, over / 3);
+}
+// call whenever something that decides about sound may have changed
+function soundSync(){
+  clearTimeout(soundSync.off);
+  if (!audible() || !SND.gate){
+    if (SND.ctx && SND.ctx.state === 'running'){ setLevel(0); soundSync.off = setTimeout(() => SND.ctx.suspend().catch(() => {}), 900); }
+    return;
+  }
+  if (!SND.ctx){
+    try { Object.assign(SND, buildSound(new (window.AudioContext || window.webkitAudioContext)())); } catch (e) { return; }
+    SND.ctx.onstatechange = () => { if (SND.ctx.state === 'running' && audible()) playNow(); };
+  }
+  if (SND.ctx.state === 'running') playNow();
+  else if (document.visibilityState === 'visible') SND.ctx.resume().catch(() => {});
+}
+function playNow(){
+  setLevel(speaking ? 0.25 : 1);
+  if (SND.howlDue){ SND.howlDue = false; howl(SND, PACK); }
+  if (SND.playing) return;
+  SND.playing = true;
+  nightMusic(SND);
+  let chord = 0;
+  const loop = () => { if (SND.ctx.state === 'running') nightChord(SND, chord++); setTimeout(loop, 9000); };
+  loop();
+  const far = () => setTimeout(() => { if (SND.ctx.state === 'running' && audible() && !speaking) howl(SND, FAR[Math.random() * FAR.length | 0]); far(); }, 28000 + Math.random() * 32000);
+  far();
+}
+let speaking = false;
+function duck(on){ speaking = on; clearTimeout(duck.t); if (on) duck.t = setTimeout(() => duck(false), 20000); if (audible() && SND.playing) setLevel(on ? 0.25 : 1); }
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-sound]');
+  if (b){
+    SND.on = !SND.on;
+    try { localStorage.setItem('wolf-sound', SND.on ? 'on' : 'off'); } catch (err) {}
+    document.querySelectorAll('[data-sound]').forEach(x => { x.setAttribute('aria-pressed', SND.on); x.innerHTML = ic(SND.on ? 'volume-high' : 'volume-xmark'); });
+  }
+  if (b || (SND.ctx && SND.ctx.state !== 'running') || !SND.ctx) soundSync();
+});
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'visible') soundSync();
+  else if (SND.ctx) SND.ctx.suspend().catch(() => {});
+});
+
+// night music: a low drone and wind that never stop, and a slow chord with a few bell notes every 9 s
+function noiseLoop(ctx){
+  const b = ctx.createBuffer(1, ctx.sampleRate * 2, ctx.sampleRate), d = b.getChannelData(0), n = ctx.createBufferSource();
+  for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+  n.buffer = b; n.loop = true;
+  return n;
+}
+function nightMusic({ ctx, out }){
+  const t = ctx.currentTime;
+  const wind = noiseLoop(ctx), band = ctx.createBiquadFilter(), air = ctx.createGain(), gust = ctx.createOscillator(), sweep = ctx.createGain();
+  band.type = 'bandpass'; band.frequency.value = 420; band.Q.value = 1.4; gust.frequency.value = 0.07; sweep.gain.value = 190;
+  gust.connect(sweep).connect(band.frequency);
+  air.gain.setValueAtTime(0, t); air.gain.linearRampToValueAtTime(0.05, t + 4);
+  wind.connect(band).connect(air).connect(out);
+  const hum = ctx.createGain(); hum.gain.setValueAtTime(0, t); hum.gain.linearRampToValueAtTime(0.07, t + 4); hum.connect(out);
+  for (const f of [73.42, 73.9, 110]){ const o = ctx.createOscillator(); o.type = 'triangle'; o.frequency.value = f; o.connect(hum); o.start(); }
+  wind.start(); gust.start();
+}
+const CHORDS = [[146.83, 174.61, 220], [116.54, 174.61, 233.08], [98, 146.83, 233.08], [110, 164.81, 277.18]]; // Dm, B flat, Gm, A
+const BELLS = [587.33, 698.46, 880, 1046.5, 1174.66];
+function nightChord({ ctx, out, echo }, n){
+  const t = ctx.currentTime + 0.05, chord = CHORDS[n % 4], soft = ctx.createBiquadFilter(), swell = ctx.createGain(), wet = ctx.createGain();
+  soft.type = 'lowpass'; soft.frequency.value = 650; wet.gain.value = 0.12;
+  swell.gain.setValueAtTime(0, t); swell.gain.linearRampToValueAtTime(0.035, t + 3.5); swell.gain.linearRampToValueAtTime(0.03, t + 7); swell.gain.linearRampToValueAtTime(0, t + 11);
+  soft.connect(swell); swell.connect(out); swell.connect(wet).connect(echo);
+  for (const f of chord) for (const d of [-5, 5]){ const o = ctx.createOscillator(); o.type = 'sawtooth'; o.frequency.value = f; o.detune.value = d; o.connect(soft); o.start(t); o.stop(t + 11.1); }
+  const count = 1 + (Math.random() * 3 | 0);
+  for (let i = 0; i < count; i++){
+    const at = t + 1 + Math.random() * 7, o = ctx.createOscillator(), g = ctx.createGain(), far = ctx.createGain();
+    o.frequency.value = n % 4 === 3 ? [880, 1108.73, 1318.51][Math.random() * 3 | 0] : BELLS[Math.random() * BELLS.length | 0];
+    far.gain.value = 0.35;
+    g.gain.setValueAtTime(0, at); g.gain.linearRampToValueAtTime(0.035, at + 0.02); g.gain.exponentialRampToValueAtTime(0.0004, at + 3);
+    o.connect(g); g.connect(out); g.connect(far).connect(echo); o.start(at); o.stop(at + 3.1);
+  }
+}
+// howls: [start (s), pitch, dry level, echo level]
+const PACK = [[0, 1, 0.27, 0.05], [1.5, 0.8, 0.045, 0.034], [2.2, 1.14, 0.022, 0.022]];
+const FAR = [[[0, 0.92, 0.035, 0.03]], [[0, 1.08, 0.025, 0.026], [1.7, 0.84, 0.03, 0.028]], [[0, 0.8, 0.03, 0.03], [2.4, 1, 0.02, 0.022]]];
+function howl({ ctx, out, echo }, wolves){
+  const now = ctx.currentTime + 0.05;
+  const throat = ctx.createPeriodicWave(new Float32Array(7), new Float32Array([0, 1, 0.5, 0.26, 0.12, 0.05, 0.03]));
+  const wolf = (at, pitch, dry, wet) => {
+    const t = now + at, voice = ctx.createOscillator(), amp = ctx.createGain(), mouth = ctx.createBiquadFilter();
+    voice.setPeriodicWave(throat);
+    // time (s), frequency (Hz): a rising call, a long hold, a falling end
+    voice.frequency.setValueAtTime(310 * pitch, t);
+    for (const [dt, f] of [[0.35, 420], [0.75, 640], [1.1, 690], [2.3, 640], [3.0, 540], [3.6, 380]]) voice.frequency.linearRampToValueAtTime(f * pitch, t + dt);
+    amp.gain.setValueAtTime(0, t);
+    for (const [dt, g] of [[0.25, 0.35], [0.9, 1], [2.2, 0.85], [3.0, 0.4], [3.6, 0]]) amp.gain.linearRampToValueAtTime(g, t + dt);
+    const shake = ctx.createOscillator(), depth = ctx.createGain();
+    shake.frequency.value = 5.3; depth.gain.setValueAtTime(0, t + 0.8); depth.gain.linearRampToValueAtTime(11 * pitch, t + 2.2);
+    shake.connect(depth).connect(voice.frequency);
+    mouth.type = 'lowpass'; mouth.Q.value = 1.2; // the mouth opens into the hold and closes at the end
+    mouth.frequency.setValueAtTime(600, t); mouth.frequency.linearRampToValueAtTime(2100, t + 1); mouth.frequency.linearRampToValueAtTime(700, t + 3.5);
+    const breath = noiseLoop(ctx), band = ctx.createBiquadFilter(), air = ctx.createGain();
+    band.type = 'bandpass'; band.frequency.value = 1100 * pitch; band.Q.value = 1.5; air.gain.value = 0.07;
+    breath.connect(band).connect(air).connect(amp);
+    voice.connect(mouth).connect(amp);
+    const near = ctx.createGain(), far = ctx.createGain(); near.gain.value = dry; far.gain.value = wet;
+    amp.connect(near).connect(out); amp.connect(far).connect(echo);
+    for (const n of [voice, shake, breath]){ n.start(t); n.stop(t + 3.7); }
+  };
+  for (const w of wolves) wolf(...w);
+}
+
+/* ---------- opening: the moon rises, then the wolf howls as the app opens by itself ---------- */
+function intro(){
+  const el = document.createElement('div');
+  el.id = 'intro';
+  el.innerHTML = `<div class="sky"></div>
+    <div class="in-moon"><i></i><i></i><i></i><img src="${BACK.logo}" alt="" width="256" height="256"></div>
+    <h1 aria-label="天黑請閉眼">${[...'天黑請閉眼'].map((c, i) => `<span aria-hidden="true" style="--i:${i}">${c}</span>`).join('')}</h1>
+    ${SND.on ? `<button id="intro-mute">${ic('volume-xmark')}靜音進入</button>` : ''}<div class="fog"></div>`;
+  document.body.append(el);
+  app.inert = true;
+  SND.gate = false;
+  let leaving = false;
+  const close = () => { app.inert = false; el.remove(); document.removeEventListener('keydown', key); };
+  const enter = () => {
+    if (leaving) return;
+    leaving = true;
+    clearTimeout(timer);
+    SND.gate = true; SND.howlDue = SND.on;
+    soundSync();
+    const quick = reduced() || !SND.on;
+    el.classList.add('howl', 'leave');
+    if (quick) el.classList.add('quick');
+    setTimeout(close, quick ? 400 : 2300);
+  };
+  const tap = e => {
+    if (leaving) return close(); // tapping again skips the rest
+    if (e.target.closest && e.target.closest('#intro-mute')){ SND.on = false; try { localStorage.setItem('wolf-sound', 'off'); } catch (err) {} render(); }
+    enter();
+  };
+  const key = e => { if (['Enter', ' ', 'Escape'].includes(e.key) && !(e.target.closest && e.target.closest('#intro-mute'))){ e.preventDefault(); tap(e); } };
+  el.addEventListener('click', tap);
+  document.addEventListener('keydown', key);
+  const timer = setTimeout(enter, reduced() ? 1200 : 3000);
+}
+
 /* keep an in-progress deal across live updates of the page */
 function boot(data){
   if (data && data.S && data.S.roles) S = data.S;
   busy = false;
   // a reload (or the phone waking up) goes straight back into the room
   try { NET.sess = JSON.parse(localStorage.getItem('wolf-online') || 'null'); } catch (e) {}
-  if (online()) return enterRoom(NET.sess);
+  if (online()){ SND.gate = true; return enterRoom(NET.sess); }
   const pin = new URLSearchParams(location.search).get('pin');
   if (S.phase === 'home' && /^\d{6}$/.test(pin || '')){ invitePin = pin; S.phase = 'join'; }
   let draft = null; try { draft = sessionStorage.getItem('wolf-draft'); } catch (e) {}
-  if (S.phase === 'home' && draft !== null) return openCreate(draft);
+  if (S.phase === 'home' && draft !== null){ SND.gate = true; return openCreate(draft); }
   render();
+  if (S.phase === 'home' || S.phase === 'join') return intro(); // sound waits for it
+  SND.gate = true; soundSync(); // not when returning to a room or a half-filled form
 }
 window.claude?.hot?.snapshot?.(() => ({ S }));
 window.claude?.hot?.ready ? window.claude.hot.ready(boot) : boot(window.claude?.hot?.data ?? {});

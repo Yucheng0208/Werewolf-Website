@@ -17,6 +17,7 @@ A phone-first web app for running a game of Werewolf (狼人殺), either with **
 
 ### Features
 
+- **Opening and night music**: the moon rises and the wolf howls as the app opens, followed by quiet night music with distant howls. All sound is synthesised in the browser. Browsers may block it until the first tap, and then it starts there. A speaker button turns it off; in a room only the moderator's phone plays it.
 - **Two modes**: choose *單機派發* (one phone) or *多人連線* (multiplayer) when the page opens.
 - **Multiplayer rooms**: the moderator gets a random 6-digit PIN (a new one on every reload until the room is opened), chooses a password and sets up the game; players join with the PIN and room password, pick a seat, and see only their own role.
 - **Online sheriff election**: sign-up, withdrawal, secret voting, one revote on a tie, and badge transfer, all run by the moderator.
@@ -123,6 +124,7 @@ To replace a thumbnail, overwrite `art/<role>-thumb.jpg` (square, about 200 px).
 
 ### 功能
 
+- **開場動畫與夜晚音樂**：月亮升起後自動進入並狼嚎，接著播放安靜的夜晚音樂，不時有遠方狼嚎。所有聲音都由瀏覽器即時合成；瀏覽器若擋下聲音，會在第一次點擊時開始播放。可用喇叭按鈕關閉；多人連線時只有上帝的手機會播放。
 - **兩種模式**：開啟網頁時選擇「單機派發」或「多人連線」。
 - **多人連線房間**：上帝取得隨機的 6 位數 PIN 碼（開房前每次重新整理都會更換），並自訂密碼、設定配置；玩家輸入 PIN 碼與密碼加入、選座位，只會看到自己的身份。
 - **線上警長競選**：上警報名、退水、秘密投票、平票重投一次、移交警徽，全程由上帝控制。
