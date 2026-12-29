@@ -1571,7 +1571,7 @@ function pickVoice(){
 try { speechSynthesis.getVoices(); } catch (e) {} // some browsers only start loading voices when asked
 function speak(t){
   try {
-    if (!S.tts || !window.speechSynthesis) return;
+    if (online() || !S.tts || !window.speechSynthesis) return; // reading aloud is for single-phone games only
     speechSynthesis.cancel();
     const u = new SpeechSynthesisUtterance(t.replace(/（[^）]*）/g, '').replace(/_+/g, '幾'));
     u.lang = 'zh-TW'; u.rate = 0.95;
@@ -1616,8 +1616,8 @@ function renderScript(){
       </article>
       ${isHost() ? electionHostHTML(s) : ''}
       ${winHTML()}
-      <div class="tts-row"><label class="tts"><button class="switch" id="tts" aria-pressed="${!!S.tts}" style="--c2:var(--brass)" aria-label="朗讀台詞"></button><i class="fa-solid fa-volume-high" aria-hidden="true"></i> 朗讀台詞</label>
-        <div class="voices" role="group" aria-label="朗讀聲音">${[['female', '女聲'], ['male', '男聲']].map(([id, name]) => `<button data-voice="${id}" aria-pressed="${voiceSex === id}">${name}</button>`).join('')}</div></div>
+      ${online() ? '' : `<div class="tts-row"><label class="tts"><button class="switch" id="tts" aria-pressed="${!!S.tts}" style="--c2:var(--brass)" aria-label="朗讀台詞"></button><i class="fa-solid fa-volume-high" aria-hidden="true"></i> 朗讀台詞</label>
+        <div class="voices" role="group" aria-label="朗讀聲音">${[['female', '女聲'], ['male', '男聲']].map(([id, name]) => `<button data-voice="${id}" aria-pressed="${voiceSex === id}">${name}</button>`).join('')}</div></div>`}
       <div class="nav">
         <button class="ghost" id="prev" ${S.k === 1 && S.step === 0 ? 'disabled' : ''}><i class="fa-solid fa-chevron-left" aria-hidden="true"></i>上一句</button>
         <button class="primary" id="next">${S.step === steps.length - 1 ? `<i class="fa-solid fa-moon" aria-hidden="true"></i>進入第 ${S.k + 1} 夜` : `下一句<i class="fa-solid fa-chevron-right" aria-hidden="true"></i>`}</button>

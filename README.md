@@ -26,7 +26,7 @@ A phone-first web app for running a game of Werewolf (狼人殺), either with **
 - **Pass-and-reveal dealing**: each player taps the card to flip it, taps again to cover it, then presses *Next*. The next role is only loaded once the card is fully face-down, so nobody sees it mid-flip.
 - **Gacha-style reveal**: charge-up shake, light burst, sparks and a foil shine on the first flip.
 - **Poker-sized cards**: every role, and the card back, uses its own artwork at 63 × 88 mm proportions with rounded corners.
-- **Moderator script**: the night and day lines are generated from the roles in play, with moderator tips. Navigate with buttons, swipes or arrow keys, and optionally have each line read aloud in Mandarin with a female or male voice (using the voices installed on the device).
+- **Moderator script**: the night and day lines are generated from the roles in play, with moderator tips. Navigate with buttons, swipes or arrow keys, and optionally have each line read aloud in Mandarin with a female or male voice (single-phone mode only, using the voices installed on the device).
 - **Graveyard**: mark players out with a cause of death. The script then suggests the death announcement, crosses out dead role holders and flags a likely win.
 - **Hidden-side 混血兒**: the Mixed-blood is secretly assigned to the wolf or good side at each deal. Only the moderator sees which.
 - **Responsive**: single column on phones, two columns on tablets and desktops. Font Awesome icons throughout.
@@ -132,7 +132,7 @@ To replace a thumbnail, overwrite `art/<role>-thumb.jpg` (square, about 200 px).
 - **輪流開牌**：玩家點卡牌翻開，再點一次蓋牌，看好後按「下一位」。卡片完全蓋回去後才會換成下一位的身份，翻牌過程中不會被看到。
 - **抽卡特效**：第一次翻牌時有蓄力震動、閃光、火花和卡面掃光。
 - **撲克牌尺寸卡片**：每個角色和卡背都使用專屬卡圖，比例為 63 × 88 mm，並有圓角。
-- **上帝台詞**：依本局角色自動產生夜晚與白天的台詞，附上帝提示。可用按鈕、左右滑動或方向鍵切換，也能開啟語音朗讀，並選擇女聲或男聲（使用裝置內建的語音）。
+- **上帝台詞**：依本局角色自動產生夜晚與白天的台詞，附上帝提示。可用按鈕、左右滑動或方向鍵切換，也能開啟語音朗讀，並選擇女聲或男聲（僅限單機派發，使用裝置內建的語音）。
 - **墓地**：標記玩家出局與死因。台詞會依紀錄給出公布死訊的句子、劃掉已出局的角色，並提示可能的勝負。
 - **混血兒隨機陣營**：每次發牌時偷偷幫混血兒抽一個陣營，只有上帝看得到。
 - **RWD 響應式版面**：手機單欄，平板和電腦雙欄，整個介面使用 Font Awesome 圖示。
