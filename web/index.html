@@ -598,6 +598,9 @@ button.seat:hover{border-color:var(--brass);color:var(--moon)}
 .vote > * + .badge-row{margin-top:14px;padding-top:12px;border-top:1px solid var(--line)}
 .badge-row .fa-star{color:var(--brass)}
 .badge-row select{color:var(--moon);padding:8px 12px}
+#reset-vote{position:fixed;z-index:15;left:50%;translate:-50% 0;top:calc(8px + env(safe-area-inset-top,0px));width:min(calc(100vw - 24px),440px);background:linear-gradient(170deg,#3a1416,var(--panel));border-color:var(--blood);box-shadow:0 14px 50px #000c}
+#reset-vote .btns{display:flex;flex-wrap:nowrap}
+@media (max-width:480px){.tl-btns .ghost > .fa-solid{display:none}}
 #toast,#link{position:fixed;left:50%;translate:-50% 0;z-index:20;max-width:calc(100vw - 32px);width:max-content;padding:11px 18px;border-radius:12px;font-size:14px;box-shadow:0 10px 30px #000a;pointer-events:none}
 #toast{bottom:calc(110px + env(safe-area-inset-bottom,0px));background:var(--moon);color:#1b2140;opacity:0;visibility:hidden;transition:opacity .2s,visibility .2s}
 #toast.show{opacity:1;visibility:visible}
@@ -821,14 +824,14 @@ function startDeal(){
   render();
   window.scrollTo(0, 0);
 }
-let busy = false, exitArm = null;
+let busy = false;
 function renderDeal(){
   const p = S.idx + 1;
   app.innerHTML = `
     <div class="stage">
       <div class="topline">
         <span class="pos"><i class="fa-solid fa-user" aria-hidden="true"></i> <b>第 ${p} / ${S.n} 位</b></span>
-        <button class="ghost" id="exit"><i class="fa-solid fa-xmark" aria-hidden="true"></i>結束發牌</button>
+        ${resetBtn()}
       </div>
       <div class="dots">${S.deck.map((_, i) => `<span class="${i < S.idx ? 'done' : i === S.idx ? 'now' : ''}"></span>`).join('')}</div>
       <div class="prompt" id="prompt"></div>
@@ -1040,6 +1043,7 @@ function exitRoom(msg){
   dropSocket();
   saveSess(null);
   NET.view = null;
+  showReset();
   try { speechSynthesis.cancel(); } catch (e) {}
   judgeOpen = false; showIds = false; pick = null; busy = false;
   S = load() || fresh();
@@ -1058,6 +1062,7 @@ function connect(){
     if (e.data === 'pong') return;
     const m = JSON.parse(e.data);
     if (m.t === 'error') toast(m.error);
+    if (m.t === 'notice') toast(m.text);
     if (m.t === 'state'){ NET.tries = 0; NET.up = true; onView(m); }
   };
   ws.onclose = e => {
@@ -1100,6 +1105,7 @@ function onView(v){
   const newGame = !old || old.game !== v.game || old.phase !== v.phase;
   NET.view = v;
   showLink();
+  showReset();
   if (v.host){
     if (newGame){
       const h = v.phase === 'play' && v.hostState || {};
@@ -1135,6 +1141,32 @@ function syncHost(){
   const key = JSON.stringify(state);
   if (key === hostSent) return;
   if (send({ t: 'hostState', game: NET.view.game, state })) hostSent = key;
+}
+
+/* ---------- reset: always there while a game is on ----------
+   on one phone it goes back to setup; in a room it asks everyone, and half of the room ends the game */
+const resetBtn = short => `<button class="ghost" id="reset" aria-label="${online() ? '放棄本局' : '重置牌局'}">${ic(online() ? 'flag' : 'rotate-left')}${online() ? (short ? '放棄' : '放棄本局（全體表決）') : short ? '重置' : '重置牌局'}</button>`;
+function resetSolo(){
+  try { speechSynthesis.cancel(); } catch (e) {}
+  stopFx();
+  judgeOpen = false; showIds = false; pick = null;
+  Object.assign(S, { phase: 'setup', mode: 'solo', deck: [], idx: 0, revealed: false, seen: false, k: 0, step: 0, dead: {} });
+  render();
+  window.scrollTo(0, 0);
+}
+function showReset(){
+  let el = document.getElementById('reset-vote');
+  const v = NET.view, q = v && v.reset;
+  if (!q){ if (el) el.remove(); return; }
+  if (!el){
+    el = document.createElement('section'); el.id = 'reset-vote'; el.className = 'vote'; el.setAttribute('role', 'alert');
+    el.addEventListener('click', e => { const b = e.target.closest('[data-ok]'); if (b) send({ t: 'resetVote', ok: !!b.dataset.ok }); });
+    document.body.append(el);
+    if (q.mine === null) buzz([80, 60, 80]);
+  }
+  const opt = (ok, text) => `<button class="opt ${q.mine === ok ? 'on' : ''}" data-ok="${ok ? 1 : ''}" aria-pressed="${q.mine === ok}">${text}</button>`;
+  el.innerHTML = `<h3>${ic('flag')} ${q.by ? seatLabel(q.by) : '上帝'} 想放棄本局</h3><p>${q.need} 人同意就結束本局並回到等待室，60 秒內有效。</p>
+    <div class="btns">${opt(true, `同意 ${q.yes}`)}${opt(false, `繼續玩 ${q.no}`)}</div><small>共 ${q.total} 人（含上帝）</small>`;
 }
 
 /* ---------- multiplayer: screens ---------- */
@@ -1239,6 +1271,7 @@ function renderHostPlay(){
         <button class="primary" id="play">${ic('scroll')}${S.k ? `繼續上帝台詞（第 ${S.k} 輪）` : '開始遊戲：上帝台詞'}</button>
         <button class="hold" id="hold"><i class="fill"></i><span>${ic(judgeOpen ? 'eye-slash' : 'eye')}${judgeOpen ? '收起身份表' : '上帝長按查看身份'}</span></button>
         <button class="ghost" id="deal">${ic('shuffle')}同配置再發一局</button>
+        ${resetBtn()}
         <button class="ghost" id="to-lobby">${ic('users')}結束本局，回到等待室</button>
       </div>
       ${judgeOpen ? judgeHTML() : ''}
@@ -1253,7 +1286,7 @@ function renderHostPlay(){
 function renderPlayer(){
   const v = NET.view, play = v.phase === 'play';
   app.innerHTML = `<div class="stage player">
-    <div class="topline"><span class="pos" id="p-top"></span><button class="ghost" id="leave-room">${ic('arrow-right-from-bracket')}離開</button></div>
+    <div class="topline"><span class="pos" id="p-top"></span><div class="tl-btns">${play ? resetBtn(true) : ''}<button class="ghost" id="leave-room">${ic('arrow-right-from-bracket')}離開</button></div></div>
     <div id="p-panel"></div>
     ${play ? `<div class="prompt" id="prompt"></div>
     <div class="scene"><div class="fx" id="fx"><div class="rays"></div><div class="flash"></div><canvas id="sparks"></canvas></div><div class="card" id="card" role="button" tabindex="0" aria-label="你的身份卡">
@@ -1389,6 +1422,7 @@ function onlineClick(t){
   else if (id === 'go-online') goTo('online');
   else if (id === 'go-join') goTo('join');
   else if (id === 'go-create'){ S.mode = 'create'; S.pw = S.pw || randomPw(); goTo('setup'); }
+  else if (id === 'reset'){ if (!busy) confirmTap(t, id, t.closest('.tl-btns') ? '確定？' : online() ? '再點一次發起表決' : '再點一次確認重置', () => online() ? send({ t: 'reset' }) : resetSolo()); }
   else if (id === 'abandon') confirmTap(t, id, '再點一次確認放棄', () => exitRoom());
   else if (!v || S.phase === 'setup') return false;
   else if (id === 'invite') invite();
@@ -1424,6 +1458,7 @@ function renderDone(){
         <button class="primary" id="play"><i class="fa-solid fa-scroll" aria-hidden="true"></i>${S.k ? '繼續上帝台詞（第 ' + S.k + ' 輪）' : '開始遊戲：上帝台詞'}</button>
         <button class="hold" id="hold"><i class="fill"></i><span><i class="fa-solid fa-${judgeOpen ? 'eye-slash' : 'eye'}" aria-hidden="true"></i>${judgeOpen ? '收起身份表' : '上帝長按查看身份'}</span></button>
         <button class="ghost" id="again"><i class="fa-solid fa-shuffle" aria-hidden="true"></i>同配置再發一局</button>
+        ${resetBtn()}
         <button class="ghost" id="back"><i class="fa-solid fa-sliders" aria-hidden="true"></i>修改配置</button>
       </div>
       ${judgeOpen ? judgeHTML() : ''}
@@ -1549,7 +1584,8 @@ function renderScript(){
       <div class="sbar"><div class="topline">
         <span class="phase"><i class="fa-solid fa-${night ? 'moon' : 'sun'}" aria-hidden="true"></i>${night ? '第 ' + S.k + ' 夜' : '第 ' + S.k + ' 天'}</span>
         <div class="tl-btns">
-          <button class="ghost" id="ids" aria-pressed="${showIds}"><i class="fa-solid fa-id-card" aria-hidden="true"></i><span class="lbl">${showIds ? '收起身份表' : '身份表'}</span></button>
+          <button class="ghost" id="ids" aria-pressed="${showIds}"><i class="fa-solid fa-id-card" aria-hidden="true"></i><span class="lbl">${showIds ? '收起' : '身份表'}</span></button>
+          ${resetBtn(true)}
           <button class="ghost" id="leave"><i class="fa-solid fa-arrow-right-from-bracket" aria-hidden="true"></i><span class="lbl">離開</span></button>
         </div>
       </div>
@@ -1718,11 +1754,6 @@ app.addEventListener('click', e => {
   } else if (S.phase === 'deal'){
     if (t.id === 'card') toggleCard();
     else if (t.id === 'act') nextPlayer();
-    else if (t.id === 'exit'){
-      if (exitArm){ clearTimeout(exitArm); exitArm = null; S.phase = 'setup'; S.revealed = false; render(); return; }
-      t.innerHTML = `<i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i>再點一次確認結束`;
-      exitArm = setTimeout(() => { exitArm = null; const b = document.getElementById('exit'); if (b) b.innerHTML = `<i class="fa-solid fa-xmark" aria-hidden="true"></i>結束發牌`; }, 3000);
-    }
   } else if (S.phase === 'script'){
     if (t.id === 'next') go(1);
     else if (t.id === 'prev') go(-1);

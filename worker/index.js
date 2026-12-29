@@ -12,6 +12,7 @@ const MIN = 4, MAX = 18;
 const HOUR = 3600e3;
 const ROOM_TTL = 12 * HOUR;             // a room is deleted this long after its last activity
 const FAIL_LIMIT = 20, FAIL_WINDOW = 10 * 60e3; // wrong passwords allowed per IP and room
+const RESET_TTL = 60e3;                 // how long a request to abandon the game stays open
 const CLOSE_GONE = 4001;                // tells the page not to reconnect
 
 const json = (data, status = 200) => Response.json(data, { status, headers: { 'Cache-Control': 'no-store' } });
@@ -88,7 +89,7 @@ export class Room extends DurableObject {
   /* ---------- lifecycle ---------- */
   save(){
     this.ctx.storage.put('room', this.room);
-    this.ctx.storage.setAlarm(Date.now() + ROOM_TTL);
+    this.ctx.storage.setAlarm(this.room.reset ? this.room.reset.until : Date.now() + ROOM_TTL);
   }
   async create(pin, password, config){
     if (this.room) return null;
@@ -122,7 +123,14 @@ export class Room extends DurableObject {
     this.broadcast();
     return { token: player.token };
   }
-  async alarm(){ await this.destroy('房間閒置太久，已自動關閉'); }
+  async alarm(){
+    if (!this.room) return;
+    if (!this.room.reset) return this.destroy('房間閒置太久，已自動關閉');
+    this.room.reset = null;
+    this.notice('放棄本局的表決逾時，遊戲繼續');
+    this.save();
+    this.broadcast();
+  }
   async destroy(reason){
     this.room = null;
     for (const ws of this.ctx.getWebSockets()) this.drop(ws, reason);
@@ -159,7 +167,7 @@ export class Room extends DurableObject {
     if (typeof raw !== 'string' || raw.length > 16384) return;
     try { msg = JSON.parse(raw); } catch (e) { return; }
     if (!msg || typeof msg !== 'object') return;
-    const r = me.host ? await this.onHost(msg) : this.onPlayer(me.player, msg);
+    const r = msg.t === 'reset' || msg.t === 'resetVote' ? this.onReset(me.host ? 0 : me.player.seat, msg) : me.host ? await this.onHost(msg) : this.onPlayer(me.player, msg);
     if (r === false || !this.room) return;       // nothing changed for anyone else
     if (typeof r === 'string') return ws.send(JSON.stringify({ t: 'error', error: r }));
     this.save();
@@ -181,9 +189,43 @@ export class Room extends DurableObject {
     R.players = R.players.filter(p => p !== player);
     R.seen = R.seen.filter(s => s !== player.seat); // whoever takes the seat over has to look again
     for (const ws of this.ctx.getWebSockets(player.token)) this.drop(ws, reason);
+    if (R.reset){ delete R.reset.votes[player.seat]; this.settleReset(); }
+  }
+  notice(text){
+    for (const ws of this.ctx.getWebSockets()) try { ws.send(JSON.stringify({ t: 'notice', text })); } catch (e) {}
   }
   resetGame(){
-    Object.assign(this.room, { deck: [], mixedSide: null, seen: [], election: null, sheriff: null, hostState: null });
+    Object.assign(this.room, { deck: [], mixedSide: null, seen: [], election: null, sheriff: null, hostState: null, reset: null });
+  }
+
+  /* ---------- abandoning the game: anyone may ask, half of the room (moderator included) ends it ---------- */
+  onReset(seat, msg){ // seat 0 is the moderator
+    const R = this.room;
+    if (R.phase !== 'play') return false;
+    if (msg.t === 'reset'){
+      if (R.reset) return '已經有人提出放棄本局，請直接表決';
+      R.reset = { by: seat, votes: { [seat]: true }, until: Date.now() + RESET_TTL };
+    } else {
+      if (!R.reset) return '這次表決已經結束';
+      R.reset.votes[seat] = !!msg.ok;
+    }
+    this.settleReset();
+  }
+  resetCount(){
+    const votes = Object.values(this.room.reset.votes), total = this.room.players.length + 1;
+    const yes = votes.filter(Boolean).length;
+    return { yes, no: votes.length - yes, total, need: Math.ceil(total / 2) };
+  }
+  settleReset(){
+    const c = this.resetCount();
+    if (c.yes >= c.need){
+      this.resetGame();
+      this.room.phase = 'lobby';
+      this.notice(`${c.yes} / ${c.total} 人同意放棄，本局已結束`);
+    } else if (c.no > c.total - c.need){
+      this.room.reset = null;
+      this.notice('同意的人不到一半，遊戲繼續');
+    }
   }
 
   /* ---------- moderator actions: return a string to refuse, false when nothing needs sending ---------- */
@@ -337,11 +379,13 @@ export class Room extends DurableObject {
     const base = {
       t: 'state', pin: R.pin, phase: R.phase, game: R.game, config: R.config, sheriff: R.sheriff,
       hostOnline: online.has(R.host),
+      reset: R.reset ? { by: R.reset.by, ...this.resetCount() } : null,
       players: R.players.map(p => ({ seat: p.seat, name: p.name, online: online.has(p.token) })).sort((a, b) => a.seat - b.seat),
     };
     for (const ws of live){
       const me = this.who(this.ctx.getTags(ws)[0]);
       if (!me) continue;
+      if (base.reset) base.reset.mine = R.reset.votes[me.host ? 0 : me.player.seat] ?? null;
       const view = me.host
         ? { ...base, host: true, password: R.password, deck: R.deck, mixedSide: R.mixedSide, seen: R.seen, hostState: R.hostState, election: this.electionView(null) }
         : { ...base, me: { seat: me.player.seat, name: me.player.name, role: R.deck[me.player.seat - 1] || null, seen: R.seen.includes(me.player.seat) }, election: this.electionView(me.player.seat) };
