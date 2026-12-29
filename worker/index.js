@@ -169,6 +169,8 @@ export class Room extends DurableObject {
   async webSocketError(ws){ if (this.room) this.broadcast(ws); }
 
   /* ---------- helpers ---------- */
+  seats(){ return Array.from({ length: this.room.config.n }, (_, i) => i + 1); }
+  cleanSeats(list){ return Array.isArray(list) ? this.seats().filter(s => list.includes(s)) : []; }
   freeSeat(){
     const taken = new Set(this.room.players.map(p => p.seat));
     for (let s = 1; s <= this.room.config.n; s++) if (!taken.has(s)) return s;
@@ -218,7 +220,7 @@ export class Room extends DurableObject {
         R.hostState = msg.state;
         this.save();
         return false;
-      case 'election': return this.onElection(msg.op);
+      case 'election': return this.onElection(msg.op, msg);
       case 'sheriff':
         if (R.phase !== 'play' || !R.config.sheriff) return false;
         if (msg.seat !== null && !(Number.isInteger(msg.seat) && msg.seat >= 1 && msg.seat <= R.config.n)) return false;
@@ -230,12 +232,22 @@ export class Room extends DurableObject {
   }
 
   // signup -> speech (candidates may withdraw) -> vote -> result; a tie allows one more round
-  onElection(op){
+  // an exile vote uses the same object but starts at vote, with voters and candidates named by the moderator
+  onElection(op, msg){
     const R = this.room;
-    if (R.phase !== 'play' || !R.config.sheriff) return '這一局沒有警長競選';
-    if (op === 'open'){
+    if (R.phase !== 'play') return '遊戲還沒開始';
+    if (op === 'open' || op === 'openExile'){
+      if (R.election && R.election.stage !== 'result') return '目前已經有投票在進行';
+      const blank = { round: 1, signup: {}, ran: [], voters: [], cands: [], withdrawn: [], votes: {}, result: null };
+      if (op === 'openExile'){
+        const voters = this.cleanSeats(msg.voters), cands = this.cleanSeats(msg.cands);
+        if (!voters.length || !cands.length) return '至少需要一位投票者和一位候選人';
+        R.election = { ...blank, kind: 'exile', stage: 'vote', voters, cands };
+        return;
+      }
+      if (!R.config.sheriff) return '這一局沒有警長競選';
       R.sheriff = null;
-      R.election = { stage: 'signup', round: 1, signup: {}, ran: [], cands: [], withdrawn: [], votes: {}, result: null };
+      R.election = { ...blank, kind: 'sheriff', stage: 'signup' };
       return;
     }
     const E = R.election;
@@ -243,12 +255,13 @@ export class Room extends DurableObject {
     const end = result => {
       E.stage = 'result';
       E.result = { elected: null, tied: [], ...result };
-      R.sheriff = E.result.elected;
+      if (E.kind === 'sheriff') R.sheriff = E.result.elected;
     };
     if (op === 'cancel'){ R.election = null; return; }
     if (op === 'closeSignup' && E.stage === 'signup'){
       E.ran = Object.keys(E.signup).filter(s => E.signup[s]).map(Number).sort((a, b) => a - b);
       E.cands = [...E.ran];
+      E.voters = this.seats().filter(s => !E.ran.includes(s));
       if (E.cands.length) E.stage = 'speech'; else end({ why: 'nobody' });
       return;
     }
@@ -256,21 +269,26 @@ export class Room extends DurableObject {
       E.votes = {};
       if (!E.cands.length) end({ why: 'nobody' });
       else if (E.cands.length === 1) end({ why: 'solo', elected: E.cands[0] });
-      else if (E.ran.length >= R.config.n) end({ why: 'novoters' });
+      else if (!E.voters.length) end({ why: 'novoters' });
       else E.stage = 'vote';
       return;
     }
     if (op === 'closeVote' && E.stage === 'vote'){
       const count = Object.fromEntries(E.cands.map(s => [s, 0]));
-      for (const to of Object.values(E.votes)) if (to) count[to]++;
+      const heavy = E.kind === 'exile' ? R.sheriff : null; // the sheriff's exile vote counts 1.5
+      for (const [from, to] of Object.entries(E.votes)) if (to) count[to] += +from === heavy ? 1.5 : 1;
       const top = Math.max(...Object.values(count));
       const lead = E.cands.filter(s => count[s] === top);
       if (top === 0) end({ why: 'novotes', count });
-      else if (lead.length === 1) end({ why: 'vote', elected: lead[0], count });
-      else end({ why: 'tie', tied: lead, count });
+      else if (lead.length === 1) end({ why: 'vote', elected: lead[0], count, heavy });
+      else end({ why: 'tie', tied: lead, count, heavy });
       return;
     }
     if (op === 'revote' && E.stage === 'result' && E.result.tied.length && E.round === 1){
+      if (E.kind === 'exile'){ // tied players do not vote in the second round, unless nobody else could
+        const rest = E.voters.filter(s => !E.result.tied.includes(s));
+        if (rest.length) E.voters = rest;
+      }
       Object.assign(E, { stage: 'speech', round: 2, cands: E.result.tied, votes: {}, result: null });
       return;
     }
@@ -296,13 +314,13 @@ export class Room extends DurableObject {
         E.signup[me.seat] = !!msg.run;
         return;
       case 'withdraw':
-        if (!E || E.stage !== 'speech' || !E.cands.includes(me.seat)) return '現在不能退水';
+        if (!E || E.kind !== 'sheriff' || E.stage !== 'speech' || !E.cands.includes(me.seat)) return '現在不能退水';
         E.cands = E.cands.filter(s => s !== me.seat);
         E.withdrawn.push(me.seat);
         return;
       case 'vote':
         if (!E || E.stage !== 'vote') return '現在不是投票時間';
-        if (E.ran.includes(me.seat)) return '上警玩家沒有投票權';
+        if (!E.voters.includes(me.seat)) return E.kind === 'sheriff' ? '上警玩家沒有投票權' : '你這次沒有投票權';
         if (msg.to !== 0 && !E.cands.includes(msg.to)) return false;
         E.votes[me.seat] = msg.to; // 0 = abstain; may be changed until the vote closes
         return;
@@ -333,9 +351,7 @@ export class Room extends DurableObject {
   electionView(seat){
     const E = this.room.election;
     if (!E) return null;
-    const voters = [];
-    for (let s = 1; s <= this.room.config.n; s++) if (!E.ran.includes(s)) voters.push(s);
-    const v = { stage: E.stage, round: E.round, cands: E.cands, withdrawn: E.withdrawn, voters, answered: Object.keys(E.signup).map(Number), voted: Object.keys(E.votes).map(Number) };
+    const v = { kind: E.kind, stage: E.stage, round: E.round, cands: E.cands, withdrawn: E.withdrawn, voters: E.voters, answered: Object.keys(E.signup).map(Number), voted: Object.keys(E.votes).map(Number) };
     if (E.stage === 'result') Object.assign(v, { result: E.result, votes: E.votes }); // ballots stay secret until the vote closes
     if (seat === null) v.runners = Object.keys(E.signup).filter(s => E.signup[s]).map(Number);
     else Object.assign(v, { mySignup: E.signup[seat] ?? null, myVote: E.votes[seat] ?? null });

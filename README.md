@@ -20,6 +20,7 @@ A phone-first web app for running a game of Werewolf (狼人殺), either with **
 - **Two modes**: choose *單機派發* (one phone) or *多人連線* (multiplayer) when the page opens.
 - **Multiplayer rooms**: the moderator sets up the game and gets a 6-digit PIN; players join with the PIN and room password, pick a seat, and see only their own role.
 - **Online sheriff election**: sign-up, withdrawal, secret voting, one revote on a tie, and badge transfer, all run by the moderator.
+- **Online exile vote**: living players vote secretly on their phones, the sheriff counts 1.5, and a tie goes to one revote. The moderator can take away a player's vote and record the exile in the graveyard with one tap.
 - **Role setup**: choose 4–18 players and 15 roles across four camps, or press *Auto-configure* for a balanced lineup. An optional **sheriff election** rule is off by default.
 - **Pass-and-reveal dealing**: each player taps the card to flip it, taps again to cover it, then presses *Next*. The next role is only loaded once the card is fully face-down, so nobody sees it mid-flip.
 - **Gacha-style reveal**: charge-up shake, light burst, sparks and a foil shine on the first flip.
@@ -124,6 +125,7 @@ To replace a thumbnail, overwrite `art/<role>-thumb.jpg` (square, about 200 px).
 - **兩種模式**：開啟網頁時選擇「單機派發」或「多人連線」。
 - **多人連線房間**：上帝設定配置後取得 6 位數 PIN 碼；玩家輸入 PIN 碼與密碼加入、選座位，只會看到自己的身份。
 - **線上警長競選**：上警報名、退水、秘密投票、平票重投一次、移交警徽，全程由上帝控制。
+- **線上放逐投票**：存活玩家在手機上秘密投票，警長算 1.5 票，平票可重投一次。上帝可以取消個別玩家的投票權，並一鍵把放逐結果記入墓地。
 - **角色配置**：選擇 4–18 位玩家，從四個陣營、15 種角色中挑選，或按「依人數自動配置」直接配好。可選擇是否開啟「警長競選」，預設關閉。
 - **輪流開牌**：玩家點卡牌翻開，再點一次蓋牌，看好後按「下一位」。卡片完全蓋回去後才會換成下一位的身份，翻牌過程中不會被看到。
 - **抽卡特效**：第一次翻牌時有蓄力震動、閃光、火花和卡面掃光。

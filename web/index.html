@@ -587,6 +587,9 @@ button.seat:hover{border-color:var(--brass);color:var(--moon)}
 .opts{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px;margin-top:12px}
 .opt{min-height:52px;padding:10px 20px;border-radius:12px;border:1px solid var(--line);background:var(--panel-2);font-weight:700;overflow-wrap:anywhere}
 .opt.on{border-color:var(--brass);background:#d6b06a2e;box-shadow:inset 0 0 0 1px var(--brass)}
+.mutes{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-top:12px}
+.mutes .opt{min-width:48px;min-height:48px;padding:6px 10px}
+.mutes .opt:not(.on){opacity:.5;text-decoration:line-through}
 .vote .btns .opt{flex:1 1 40%}
 .tally{list-style:none;margin:12px 0 0;padding:0;text-align:left}
 .tally li{display:grid;grid-template-columns:1fr auto;gap:0 10px;padding:8px 4px;border-top:1px solid var(--line)}
@@ -1100,7 +1103,7 @@ function onView(v){
   if (v.host){
     if (newGame){
       const h = v.phase === 'play' && v.hostState || {};
-      Object.assign(S, { deck: v.deck, mixedSide: v.mixedSide, k: h.k || 0, step: h.step || 0, dead: h.dead || {} });
+      Object.assign(S, { deck: v.deck, mixedSide: v.mixedSide, k: h.k || 0, step: h.step || 0, dead: h.dead || {}, mute: h.mute || {} });
       pick = null; judgeOpen = false; showIds = false; hostSent = '';
       if (S.phase === 'script' && !S.k) S.phase = 'room';
       if (!old && S.k && h.script) S.phase = 'script';
@@ -1128,7 +1131,7 @@ const reportSeen = () => { const v = NET.view; if (S.seen && NET.up && v.me && v
 let hostSent = '';
 function syncHost(){
   if (!isHost() || !NET.up || NET.view.phase !== 'play' || !S.k) return;
-  const state = { k: S.k, step: S.step, dead: S.dead || {}, script: S.phase === 'script' };
+  const state = { k: S.k, step: S.step, dead: S.dead || {}, mute: S.mute || {}, script: S.phase === 'script' };
   const key = JSON.stringify(state);
   if (key === hostSent) return;
   if (send({ t: 'hostState', game: NET.view.game, state })) hostSent = key;
@@ -1141,7 +1144,7 @@ function renderHome(){
     <header class="hero"><img class="logo big" src="${BACK.logo}" alt="" width="120" height="120"><h1>天黑請閉眼</h1><p>狼人殺身份抽牌與上帝工具</p></header>
     <div class="modes">
       <button class="mode" id="go-solo">${ic('mobile-screen-button')}<span><b>單機派發</b><small>一支手機輪流看身份</small></span>${ic('chevron-right')}</button>
-      <button class="mode" id="go-online">${ic('tower-broadcast')}<span><b>多人連線</b><small>每個人用自己的手機看身份、投票選警長</small></span>${ic('chevron-right')}</button>
+      <button class="mode" id="go-online">${ic('tower-broadcast')}<span><b>多人連線</b><small>每個人用自己的手機看身份、選警長、放逐投票</small></span>${ic('chevron-right')}</button>
     </div></div>`;
 }
 function renderOnline(){
@@ -1274,38 +1277,70 @@ function updatePlayer(){
 /* ---------- sheriff election ---------- */
 function resultHTML(E){
   const r = E.result;
-  const why = r.elected ? `${seatLabel(r.elected)} 當選警長`
+  const exile = E.kind === 'exile';
+  const why = r.elected ? `${seatLabel(r.elected)} ${exile ? '被放逐' : '當選警長'}`
     : r.tied.length ? `平票：${seatList(r.tied)}`
     : { nobody: '沒有人競選警長', novoters: '所有人都上警，沒有人可以投票', novotes: '沒有人投票' }[r.why];
-  const rows = r.count ? `<ul class="tally">${E.cands.map(c => { const by = E.voters.filter(s => E.votes[s] === c); return `<li><b>${seatLabel(c)}</b><span>${r.count[c]} 票</span><small>${by.length ? by.map(s => s + ' 號').join('、') : '—'}</small></li>`; }).join('')}
+  const rows = r.count ? `<ul class="tally">${E.cands.map(c => { const by = E.voters.filter(s => E.votes[s] === c); return `<li><b>${seatLabel(c)}</b><span>${r.count[c]} 票</span><small>${by.length ? by.map(s => s + ' 號' + (s === r.heavy ? '（警長 1.5 票）' : '')).join('、') : '—'}</small></li>`; }).join('')}
     ${(a => a.length ? `<li><b>棄票</b><span>${a.length} 位</span><small>${a.map(s => s + ' 號').join('、')}</small></li>` : '')(E.voters.filter(s => !E.votes[s]))}</ul>` : '';
-  const end = r.elected ? (r.why === 'solo' ? '<p>只剩一位候選人，自動當選。</p>' : '') : r.tied.length && E.round === 1 ? '<p>平票玩家再發言一輪後重投。</p>' : '<p>本局沒有警長。</p>';
-  return `<h3>${ic('star')} ${why}</h3>${end}${rows}`;
+  const end = r.elected ? (r.why === 'solo' ? '<p>只剩一位候選人，自動當選。</p>' : '') : r.tied.length && E.round === 1 ? '<p>平票玩家再發言一輪後重投。</p>' : `<p>${exile ? '今天沒有人被放逐。' : '本局沒有警長。'}</p>`;
+  return `<h3>${ic(exile ? 'gavel' : 'star')} ${why}</h3>${end}${rows}`;
 }
 function electionPlayerHTML(){
   const v = NET.view, E = v.election, me = v.me.seat;
-  if (!E || (E.stage === 'result' && E.result.elected && E.result.elected !== v.sheriff)) return v.config.sheriff && v.sheriff ? `<p class="now-sheriff">${ic('star')} 警長：${seatLabel(v.sheriff)}</p>` : '';
+  if (!E || (E.kind === 'sheriff' && E.stage === 'result' && E.result.elected && E.result.elected !== v.sheriff)) return v.config.sheriff && v.sheriff ? `<p class="now-sheriff">${ic('star')} 警長：${seatLabel(v.sheriff)}</p>` : '';
+  const exile = E.kind === 'exile';
   let h = '';
   if (E.stage === 'signup'){
     h = `<h3>${ic('hand')} 你要競選警長嗎？</h3><p>${E.mySignup === null ? '報名截止前都可以改變決定。' : E.mySignup ? '你選擇上警，等待上帝截止報名。' : '你選擇不上警，等待上帝截止報名。'}</p>
       <div class="btns"><button class="opt ${E.mySignup === true ? 'on' : ''}" data-run="1" aria-pressed="${E.mySignup === true}">上警</button><button class="opt ${E.mySignup === false ? 'on' : ''}" data-run="" aria-pressed="${E.mySignup === false}">不上警</button></div>`;
   } else if (E.stage === 'speech'){
-    h = `<h3>${ic('microphone')} ${E.round === 2 ? '平票玩家再次發言' : '競選發言'}</h3><p>候選人：${seatList(E.cands) || '無'}</p>${E.withdrawn.length ? `<p>已退水：${seatList(E.withdrawn)}</p>` : ''}
-      ${E.cands.includes(me) ? `<div class="btns"><button class="ghost" id="withdraw">${ic('flag')}退水（退出競選）</button></div>` : ''}`;
+    h = `<h3>${ic('microphone')} ${E.round === 2 ? '平票玩家再次發言' : '競選發言'}</h3><p>${exile ? '平票玩家' : '候選人'}：${seatList(E.cands) || '無'}</p>${E.withdrawn.length ? `<p>已退水：${seatList(E.withdrawn)}</p>` : ''}
+      ${!exile && E.cands.includes(me) ? `<div class="btns"><button class="ghost" id="withdraw">${ic('flag')}退水（退出競選）</button></div>` : ''}`;
   } else if (E.stage === 'vote'){
-    h = `<h3>${ic('check-to-slot')} 警長投票${E.round === 2 ? '（重投）' : ''}</h3>`;
-    h += E.voters.includes(me) ? `<p>${E.myVote === null ? '選擇你支持的警長。' : E.myVote ? `你投給 ${seatLabel(E.myVote)}，公布前可以更改。` : '你選擇棄票，公布前可以更改。'}</p>
+    h = `<h3>${ic(exile ? 'gavel' : 'check-to-slot')} ${exile ? '放逐投票' : '警長投票'}${E.round === 2 ? '（重投）' : ''}</h3>`;
+    h += E.voters.includes(me) ? `<p>${E.myVote === null ? (exile ? `選擇你要放逐的玩家。${v.sheriff === me ? '你是警長，這票算 1.5 票。' : ''}` : '選擇你支持的警長。') : E.myVote ? `你投給 ${seatLabel(E.myVote)}，公布前可以更改。` : '你選擇棄票，公布前可以更改。'}</p>
       <div class="opts">${E.cands.map(c => `<button class="opt ${E.myVote === c ? 'on' : ''}" data-vote="${c}" aria-pressed="${E.myVote === c}">${seatLabel(c)}</button>`).join('')}<button class="opt ${E.myVote === 0 ? 'on' : ''}" data-vote="0" aria-pressed="${E.myVote === 0}">棄票</button></div>`
-      : `<p>候選人：${seatList(E.cands)}。上警玩家沒有投票權，請等待結果。</p>`;
+      : `<p>${exile ? '你這次沒有投票權' : `候選人：${seatList(E.cands)}。上警玩家沒有投票權`}，請等待結果。</p>`;
     h += `<small>已投票 ${E.voted.length} / ${E.voters.length}</small>`;
   } else h = resultHTML(E);
   return `<section class="vote" aria-live="polite">${h}</section>`;
 }
+const alivePlayers = () => S.deck.map((_, i) => i + 1).filter(s => !isDead(s - 1));
+// a lost vote lasts for the day it was set, but for good once the Idiot has turned their card
+const isMuted = s => !!(S.mute && S.mute[s]) && (S.mute[s] === S.k || S.deck[s - 1] === 'idiot');
+const elBtn = (op, icon, text, cls = 'primary') => `<button class="${cls}" data-el="${op}">${ic(icon)}${text}</button>`;
+const waitingFor = (all, done) => { const x = all.filter(s => !done.includes(s)); return x.length ? `<p>等待：${seatList(x)}</p>` : `<p class="st ok">${ic('circle-check')} 全部完成</p>`; };
+function exileHostHTML(E){
+  let h, b;
+  if (!E){
+    h = `<h3>${ic('gavel')} 線上放逐投票</h3><p>已出局的玩家不能投票，也不會被列入。點號碼可以取消或恢復投票權，例如翻牌的白痴、被魅惑的玩家。</p>
+      <div class="mutes">${alivePlayers().map(s => `<button class="opt ${isMuted(s) ? '' : 'on'}" data-mute="${s}" aria-pressed="${!isMuted(s)}" aria-label="${seatLabel(s)} 有投票權">${s}</button>`).join('')}</div>`;
+    b = elBtn('openExile', 'check-to-slot', '開始放逐投票');
+  } else if (E.stage === 'vote'){
+    h = `<h3>${ic('gavel')} 放逐投票中　${E.voted.length} / ${E.voters.length}</h3>${waitingFor(E.voters, E.voted)}`;
+    b = elBtn('closeVote', 'bullhorn', '結束投票並公布') + elBtn('cancel', 'xmark', '取消投票', 'ghost');
+  } else if (E.stage === 'speech'){
+    h = `<h3>${ic('microphone')} 平票玩家再次發言</h3><p>平票玩家：${seatList(E.cands)}</p><p>重投時由其他玩家投票。</p>`;
+    b = elBtn('startVote', 'check-to-slot', '開始重投') + elBtn('cancel', 'xmark', '取消投票', 'ghost');
+  } else {
+    const out = E.result.elected, idiot = out && S.deck[out - 1] === 'idiot';
+    h = resultHTML(E); b = '';
+    if (E.result.tied.length && E.round === 1) b += elBtn('revote', 'rotate-right', '平票玩家重投');
+    if (out && isDead(out - 1)) h += `<p class="st ok">${ic('circle-check')} 已記入墓地</p>`;
+    else if (idiot && isMuted(out)) h += `<p class="st ok">${ic('circle-check')} 白痴翻牌免死，之後沒有投票權</p>`;
+    else if (out) b += (idiot ? `<button class="primary" data-spare="${out}">${ic('id-card')}白痴翻牌免死</button>` : '') + `<button class="${idiot ? 'ghost' : 'primary'}" data-exile="${out}">${ic('cross')}記入墓地（放逐）</button>`;
+    b += elBtn('cancel', 'xmark', '清除結果', 'ghost');
+  }
+  return `<section class="vote">${h}<div class="btns">${b}</div></section>`;
+}
 function electionHostHTML(step){
-  const v = NET.view, E = v.election;
+  const v = NET.view, active = v.election && v.election.stage !== 'result';
+  const exile = v.election && v.election.kind === 'exile' ? v.election : null;
+  if (exile ? active || step.exile : step.exile && !active) return exileHostHTML(exile);
+  const E = exile ? null : v.election;
   if (!v.config.sheriff || (step.badge !== 'sheriff' && (!E || E.stage === 'result'))) return '';
-  const btn = (op, icon, text, cls = 'primary') => `<button class="${cls}" data-el="${op}">${ic(icon)}${text}</button>`;
-  const rest = (all, done) => { const x = all.filter(s => !done.includes(s)); return x.length ? `<p>等待：${seatList(x)}</p>` : `<p class="st ok">${ic('circle-check')} 全部完成</p>`; };
+  const btn = elBtn, rest = waitingFor;
   const seats = Array.from({ length: v.config.n }, (_, i) => i + 1);
   let h = '', b = '';
   if (!E){
@@ -1368,6 +1403,10 @@ function onlineClick(t){
   else if (d.run !== undefined) send({ t: 'signup', run: !!d.run });
   else if (d.vote) send({ t: 'vote', to: +d.vote });
   else if (d.el === 'cancel') confirmTap(t, 'cancel', '再點一次確認', () => send({ t: 'election', op: 'cancel' }));
+  else if (d.el === 'openExile'){ const alive = alivePlayers(); send({ t: 'election', op: 'openExile', cands: alive, voters: alive.filter(s => !isMuted(s)) }); }
+  else if (d.mute){ S.mute = S.mute || {}; if (isMuted(d.mute)) delete S.mute[d.mute]; else S.mute[d.mute] = S.k; keepScroll(renderScript); }
+  else if (d.spare){ S.mute = { ...S.mute, [d.spare]: S.k }; keepScroll(renderScript); }
+  else if (d.exile){ markDead(d.exile - 1, '放逐'); keepScroll(renderScript); }
   else if (d.el) send({ t: 'election', op: d.el });
   else return false;
   return true;
@@ -1477,11 +1516,12 @@ function buildRound(k){
   D(null, S.sheriff ? '請警長決定發言順序，從（___ 號玩家）開始依序發言，警長最後發言歸票。' : '請從（___ 號玩家）開始，依序發言。', and(
     has('whitewolf') && '白狼王被投票出局時可自爆並帶走一名玩家，立刻進入黑夜。',
     has('knight') && '騎士可在發言時翻牌決鬥一名玩家。'));
-  D(null, '發言結束，現在開始投票。三、二、一，請指向你要放逐的玩家。', and(S.sheriff && '警長的票算 1.5 票。', '平票時可讓平票玩家再各發言一輪後重投。'));
+  D(null, online() ? '發言結束，現在開始投票。請在手機上選擇你要放逐的玩家。' : '發言結束，現在開始投票。三、二、一，請指向你要放逐的玩家。', and(S.sheriff && '警長的票算 1.5 票。', '平票時可讓平票玩家再各發言一輪後重投。'));
   D(null, '（___ 號玩家）被放逐，請發表遺言。', and(
     S.sheriff && '被放逐的若是警長，請移交或撕毀警徽。',
     has('idiot') && '白痴被放逐時可翻牌免死，但之後失去投票權。',
     '檢查勝負：狼人殺光所有神職或所有平民就獲勝；所有狼人出局則好人獲勝。'));
+  st[st.length - 2].exile = st[st.length - 1].exile = true; // where the online exile vote is shown
   return st;
 }
 function scriptSteps(){ return buildRound(S.k); }
@@ -1614,7 +1654,10 @@ function go(delta){
   pick = null;
   const steps = scriptSteps();
   let i = S.step + delta;
-  if (i >= steps.length){ S.k++; i = 0; }
+  if (i >= steps.length){
+    S.k++; i = 0;
+    if (isHost() && NET.up && NET.view.election && NET.view.election.stage === 'result') send({ t: 'election', op: 'cancel' }); // yesterday's result leaves the phones
+  }
   else if (i < 0){ if (S.k === 1) return; S.k--; i = buildRound(S.k).length - 1; }
   S.step = i;
   renderScript();
