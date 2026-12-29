@@ -4,14 +4,14 @@ import { DurableObject } from 'cloudflare:workers';
 
 // role id -> how many of it one game may have (keep in step with ROLES in werewolf-deal.html)
 const ROLE_MAX = {
-  werewolf: 8, wolfking: 1, whitewolf: 1, wolfbeauty: 1, hiddenwolf: 1,
+  werewolf: 20, wolfking: 1, whitewolf: 1, wolfbeauty: 1, hiddenwolf: 1,
   seer: 1, witch: 1, hunter: 1, guard: 1, idiot: 1, knight: 1, gravekeeper: 1,
-  villager: 10, cupid: 1, mixed: 1,
+  villager: 50, cupid: 1, mixed: 1,
 };
-const MIN = 4, MAX = 18;
+const MIN = 4, MAX = 60;
 const HOUR = 3600e3;
 const ROOM_TTL = 12 * HOUR;             // a room is deleted this long after its last activity
-const FAIL_LIMIT = 20, FAIL_WINDOW = 10 * 60e3; // wrong passwords allowed per IP and room
+const FAIL_LIMIT = 40, FAIL_WINDOW = 10 * 60e3; // wrong passwords allowed per IP and room
 const RESET_TTL = 60e3;                 // how long a request to abandon the game stays open
 const CLOSE_GONE = 4001;                // tells the page not to reconnect
 

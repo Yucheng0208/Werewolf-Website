@@ -512,6 +512,9 @@ button,.card,.tile,.say{touch-action:manipulation}
 
 /* ==== multiplayer ==== */
 input,select{font:inherit;font-size:16px;color:inherit;background:var(--panel-2);border:1px solid var(--line);border-radius:10px;padding:12px 14px;min-width:0}
+input.big-num{width:1.9em;padding:4px 0;font-size:40px;font-family:var(--display)}
+input.n{width:2.6em;padding:6px 0}
+.unit small{display:block;font-size:12px}
 input:focus-visible,select:focus-visible{outline:2px solid var(--brass);outline-offset:1px}
 .to-home{margin-left:auto;padding:8px 14px;font-size:14px;white-space:nowrap;flex:none}
 .home,.room{max-width:560px;margin:0 auto;padding-bottom:calc(24px + env(safe-area-inset-bottom,0px))}
@@ -599,7 +602,7 @@ button.seat:hover{border-color:var(--brass);color:var(--moon)}
 
 <script>
 const ROLES = [
-  {id:'werewolf', name:'狼人', g:'狼', camp:'wolf', max:8, c:['#5e0f19','#c2413b'], d:'每晚與狼隊友睜眼，共同選擇一名玩家擊殺。'},
+  {id:'werewolf', name:'狼人', g:'狼', camp:'wolf', max:20, c:['#5e0f19','#c2413b'], d:'每晚與狼隊友睜眼，共同選擇一名玩家擊殺。'},
   {id:'wolfking', name:'狼王', g:'王', camp:'wolf', max:1, c:['#4a0c0c','#d4592c'], d:'被狼刀或被投票出局時，可開槍帶走一名玩家；被毒死不能開槍。'},
   {id:'whitewolf', name:'白狼王', g:'白', camp:'wolf', max:1, c:['#3a1a24','#c9b8c4'], d:'被投票出局時可自爆，並帶走一名玩家，立即進入黑夜。'},
   {id:'wolfbeauty', name:'狼美人', g:'魅', camp:'wolf', max:1, c:['#3f0b27','#b3306c'], d:'每晚魅惑一名玩家。好人被魅惑後當天不能發言和投票；魅惑到狼人則無效。'},
@@ -611,7 +614,7 @@ const ROLES = [
   {id:'idiot', name:'白痴', g:'癡', camp:'god', max:1, c:['#57470c','#d6ba3a'], d:'被投票出局時翻牌免死，之後失去投票權，但仍可發言。'},
   {id:'knight', name:'騎士', g:'騎', camp:'god', max:1, c:['#1f2a48','#8ea4cc'], d:'白天可翻牌與一名玩家決鬥：對方是狼則狼出局，否則騎士出局。'},
   {id:'gravekeeper', name:'守墓人', g:'墓', camp:'villager', max:1, c:['#263222','#8c9d68'], d:'每晚可得知當天被放逐的玩家是否為狼人。'},
-  {id:'villager', name:'平民', g:'民', camp:'villager', max:10, c:['#27401f','#7aa65a'], d:'沒有特殊能力，透過發言與觀察找出狼人。'},
+  {id:'villager', name:'平民', g:'民', camp:'villager', max:50, c:['#27401f','#7aa65a'], d:'沒有特殊能力，透過發言與觀察找出狼人。'},
   {id:'cupid', name:'丘比特', g:'愛', camp:'god', max:1, c:['#6b2450','#f0a0c2'], d:'遊戲開始時選擇兩名玩家成為戀人。其中一人出局，另一人也會一同出局。'},
   {id:'mixed', name:'混血兒', g:'混', camp:'third', max:1, c:['#352d4a','#b29ad8'], d:'遊戲開始時隨機加入狼人陣營或好人陣營，自己不會知道。'},
 ];
@@ -674,7 +677,7 @@ const NIGHT_ORDER = [
   ['hunter','獵人','確認開槍狀態'],
   ['wolfking','狼王','確認開槍狀態'],
 ];
-const MIN = 4, MAX = 18;
+const MIN = 4, MAX = 60;
 
 function suggest(n){
   const r = {};
@@ -716,10 +719,19 @@ const vars = r => `--c1:${r.c[0]};--c2:${r.c[1]}`;
 const app = document.getElementById('app');
 
 /* ---------- setup ---------- */
-function renderSetup(){
+function barHTML(){
   const t = total(), diff = S.n - t;
   const status = diff === 0 ? '<span class="st ok"><i class="fa-solid fa-circle-check" aria-hidden="true"></i> 配置完成</span>'
     : diff > 0 ? `<span class="st bad"><i class="fa-solid fa-circle-exclamation" aria-hidden="true"></i> 還差 ${diff} 張</span>` : `<span class="st bad"><i class="fa-solid fa-circle-exclamation" aria-hidden="true"></i> 多了 ${-diff} 張</span>`;
+  return `<div class="bar-inner">
+      <div class="sum">
+        <div><b>${t}</b> 張 / ${S.n} 人　${status}</div>
+        <div class="mix">狼 ${campCount('wolf')} · 神 ${campCount('god')} · 民 ${campCount('villager')}${campCount('third') ? ' · 特殊 ' + campCount('third') : ''}</div>
+      </div>
+      <button class="primary" id="start" ${diff === 0 ? '' : 'disabled'}><i class="fa-solid fa-play" aria-hidden="true"></i>${{ solo: '開始發牌', create: '建立房間', edit: '儲存配置' }[S.mode]}</button>
+    </div>`;
+}
+function renderSetup(){
   const camps = ['wolf','god','villager','third'].map(c => `
     <div class="camp-head"><h3><i class="fa-solid fa-${CAMP_ICON[c]}" aria-hidden="true"></i>${CAMPS[c].name}</h3><span>${CAMPS[c].side}</span><i></i></div>
     <div class="grid">${ROLES.filter(r => r.camp === c).map(tile).join('')}</div>`).join('');
@@ -736,10 +748,10 @@ function renderSetup(){
       <div class="count-row">
         <div class="stepper">
           <button id="n-minus" aria-label="減少人數" ${S.n <= MIN ? 'disabled' : ''}><i class="fa-solid fa-minus" aria-hidden="true"></i></button>
-          <span class="big-num" id="n-val">${S.n}</span>
+          <input class="big-num" id="n-val" type="text" inputmode="numeric" maxlength="2" value="${S.n}" aria-label="玩家人數，${MIN} 到 ${MAX}">
           <button id="n-plus" aria-label="增加人數" ${S.n >= MAX ? 'disabled' : ''}><i class="fa-solid fa-plus" aria-hidden="true"></i></button>
         </div>
-        <span class="unit">人</span>
+        <span class="unit">人<small>可直接輸入 ${MIN}–${MAX}</small></span>
         <button class="auto" id="auto"><i class="fa-solid fa-wand-magic-sparkles" aria-hidden="true"></i>依人數自動配置</button>
       </div>
     </section>
@@ -755,13 +767,7 @@ function renderSetup(){
       <p class="label"><i class="fa-solid fa-id-badge" aria-hidden="true"></i> 選擇角色</p>
       ${camps}
     </section>
-    <div class="bar"><div class="bar-inner">
-      <div class="sum">
-        <div><b>${t}</b> 張 / ${S.n} 人　${status}</div>
-        <div class="mix">狼 ${campCount('wolf')} · 神 ${campCount('god')} · 民 ${campCount('villager')}${campCount('third') ? ' · 特殊 ' + campCount('third') : ''}</div>
-      </div>
-      <button class="primary" id="start" ${diff === 0 ? '' : 'disabled'}><i class="fa-solid fa-play" aria-hidden="true"></i>${{ solo: '開始發牌', create: '建立房間', edit: '儲存配置' }[S.mode]}</button>
-    </div></div>
+    <div class="bar">${barHTML()}</div>
   </div>`;
 }
 function tile(r){
@@ -769,7 +775,7 @@ function tile(r){
   const ctrl = r.max > 1
     ? `<div class="stepper">
          <button data-dec="${r.id}" aria-label="減少${r.name}" ${n <= 0 ? 'disabled' : ''}><i class="fa-solid fa-minus" aria-hidden="true"></i></button>
-         <span class="n">${n}</span>
+         <input class="n" type="text" inputmode="numeric" maxlength="2" data-num="${r.id}" value="${n}" aria-label="${r.name}張數，最多 ${r.max}">
          <button data-inc="${r.id}" aria-label="增加${r.name}" ${n >= r.max ? 'disabled' : ''}><i class="fa-solid fa-plus" aria-hidden="true"></i></button>
        </div>`
     : `<button class="switch" data-tog="${r.id}" aria-pressed="${n > 0}" aria-label="${r.name}"></button>`;
@@ -1392,7 +1398,27 @@ app.addEventListener('change', e => {
   e.target.blur();
   send({ t: 'sheriff', seat });
 });
-app.addEventListener('input', e => { if (e.target.id === 'pw'){ S.pw = e.target.value; keepDraft(); } });
+// typed numbers update in place: redrawing the screen would close the keyboard or swallow the next tap
+function typeNumber(el, done){
+  const r = BY[el.dataset.num], lo = r ? 0 : MIN, hi = r ? r.max : MAX, old = r ? S.roles[r.id] || 0 : S.n;
+  let v = parseInt(el.value.replace(/\D/g, ''), 10);
+  if (done) v = Number.isNaN(v) ? old : Math.min(hi, Math.max(lo, v));
+  else if (v > hi) v = hi;
+  else if (Number.isNaN(v) || v < lo){ el.value = el.value.replace(/\D/g, ''); return; } // still typing
+  if (el.value !== String(v)) el.value = v;
+  if (v === old) return;
+  if (r) S.roles[r.id] = v; else S.n = v;
+  save();
+  const [minus, plus] = el.parentElement.querySelectorAll('button');
+  minus.disabled = v <= lo; plus.disabled = v >= hi;
+  if (r) el.closest('.tile').classList.toggle('on', v > 0);
+  document.querySelector('.bar').innerHTML = barHTML();
+}
+const isNumber = el => el.id === 'n-val' || !!el.dataset.num;
+app.addEventListener('focusin', e => { if (isNumber(e.target)) e.target.select(); });
+app.addEventListener('change', e => { if (isNumber(e.target)) typeNumber(e.target, true); });
+app.addEventListener('keydown', e => { if (e.key === 'Enter' && isNumber(e.target)) e.target.blur(); });
+app.addEventListener('input', e => { if (isNumber(e.target)) typeNumber(e.target); if (e.target.id === 'pw'){ S.pw = e.target.value; keepDraft(); } });
 
 // destructive buttons need a second tap within 3 seconds
 let armed = null;

@@ -22,7 +22,7 @@ A phone-first web app for running a game of Werewolf (狼人殺), either with **
 - **Online sheriff election**: sign-up, withdrawal, secret voting, one revote on a tie, and badge transfer, all run by the moderator.
 - **Reset button**: always available during a game. On one phone it returns to setup after a second tap. In a room anyone can propose abandoning the game; everyone is notified, and it ends when half of the room (moderator included) agrees within 60 seconds. The moderator can also redeal or end the game straight from the script screen, without a vote.
 - **Online exile vote**: living players vote secretly on their phones, the sheriff counts 1.5, and a tie goes to one revote. The moderator can take away a player's vote and record the exile in the graveyard with one tap.
-- **Role setup**: choose 4–18 players and 15 roles across four camps, or press *Auto-configure* for a balanced lineup. An optional **sheriff election** rule is off by default.
+- **Role setup**: choose 4–60 players (type the number or use + / −) and 15 roles across four camps, or press *Auto-configure* for a balanced lineup. An optional **sheriff election** rule is off by default.
 - **Pass-and-reveal dealing**: each player taps the card to flip it, taps again to cover it, then presses *Next*. The next role is only loaded once the card is fully face-down, so nobody sees it mid-flip.
 - **Gacha-style reveal**: charge-up shake, light burst, sparks and a foil shine on the first flip.
 - **Poker-sized cards**: every role, and the card back, uses its own artwork at 63 × 88 mm proportions with rounded corners.
@@ -128,7 +128,7 @@ To replace a thumbnail, overwrite `art/<role>-thumb.jpg` (square, about 200 px).
 - **線上警長競選**：上警報名、退水、秘密投票、平票重投一次、移交警徽，全程由上帝控制。
 - **重置牌局**：遊戲中隨時可按。單機再點一次就回到配置畫面；多人連線時任何人都能提議放棄本局，所有人會收到通知，60 秒內有一半的人（含上帝）同意就結束。上帝也能在台詞畫面直接重新發牌或結束本局，不用表決。
 - **線上放逐投票**：存活玩家在手機上秘密投票，警長算 1.5 票，平票可重投一次。上帝可以取消個別玩家的投票權，並一鍵把放逐結果記入墓地。
-- **角色配置**：選擇 4–18 位玩家，從四個陣營、15 種角色中挑選，或按「依人數自動配置」直接配好。可選擇是否開啟「警長競選」，預設關閉。
+- **角色配置**：選擇 4–60 位玩家（可直接輸入或按 + / −），從四個陣營、15 種角色中挑選，或按「依人數自動配置」直接配好。可選擇是否開啟「警長競選」，預設關閉。
 - **輪流開牌**：玩家點卡牌翻開，再點一次蓋牌，看好後按「下一位」。卡片完全蓋回去後才會換成下一位的身份，翻牌過程中不會被看到。
 - **抽卡特效**：第一次翻牌時有蓄力震動、閃光、火花和卡面掃光。
 - **撲克牌尺寸卡片**：每個角色和卡背都使用專屬卡圖，比例為 63 × 88 mm，並有圓角。
