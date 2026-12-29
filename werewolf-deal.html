@@ -623,14 +623,66 @@ button.seat:hover{border-color:var(--brass);color:var(--moon)}
 @media (max-width:480px){
   .tl-btns .ghost:not(.sound) > .fa-solid{display:none}
   .script .tl-btns{gap:5px}
-  .script .tl-btns .ghost{padding:6px 10px;min-height:38px}
+  .script .tl-btns .ghost{padding:6px 10px;min-height:40px}
   .script .phase{font-size:16px;letter-spacing:.04em;padding:4px 11px}
 }
 .tl-btns .ghost,.phase{white-space:nowrap}
-.ghost.sound{flex:none;min-width:40px;min-height:38px;padding:6px 10px}
+.ghost.sound{flex:none;min-width:42px;min-height:40px;padding:6px 10px}
 .ghost.sound[aria-pressed="false"]{color:var(--mist)}
 .brand .sound{margin-left:auto}.brand .sound + .to-home{margin-left:0}
-.home .modes + .sound{margin-top:18px}
+
+/* ==== small and sideways phones ==== */
+.home{position:relative}
+.home .modes + .sound{position:absolute;top:0;right:0}
+.ghost,.primary{white-space:nowrap}
+.topline .ghost{min-height:40px;min-width:40px}
+.outline li button{min-height:40px}
+.switch::before{content:"";position:absolute;inset:-8px -4px}
+#p-top{min-width:0;white-space:nowrap}
+#p-top b{overflow:hidden;text-overflow:ellipsis}
+#p-top .badge{flex:none}
+.topline .tl-btns{flex:none}
+@media (max-width:480px){
+  .hero{padding-top:min(8vh,64px)}
+  .opts{grid-template-columns:repeat(auto-fit,minmax(110px,1fr))}
+  .opts .opt{padding:10px}
+  .count-row .unit{flex:1 1 70px;min-width:0;line-height:1.35}
+}
+@media (max-width:380px){
+  .brand{gap:8px}
+  .brand .logo{width:46px;height:46px}
+  .brand h1{font-size:19px;letter-spacing:.06em;white-space:nowrap}
+  .brand p{font-size:12px;line-height:1.35}
+  .to-home{min-width:42px;min-height:42px;padding:8px}
+  .to-home span{display:none}
+  .stepper{gap:4px}
+  .pin-row{padding:12px}
+  .pin-row .pin{font-size:25px;letter-spacing:.1em}
+  .pin-row .ghost{padding:10px 14px}
+}
+@media (max-width:350px){
+  .script .phase .fa-solid{display:none}
+  .script .tl-btns{gap:4px}
+  .script .tl-btns .ghost{padding:6px 8px}
+  .script .topline{gap:6px}
+}
+/* phone on its side: the card takes the full height on the left, everything else sits beside it */
+@media (orientation:landscape) and (max-height:500px){
+  .hero{padding:4px 0 14px}
+  .hero .logo.big{width:72px;height:72px}
+  .hero h1{font-size:24px;margin:4px 0 0}
+  .modes{grid-template-columns:1fr 1fr}
+  .mode{padding:14px}
+  .wrap{padding-top:12px}
+  .brand{margin-bottom:12px}
+  .bar{position:static}
+  .stage:has(> .scene){display:grid;grid-template-columns:auto minmax(0,1fr);grid-template-rows:auto auto auto 1fr;gap:8px 28px;justify-items:center;padding-top:4px}
+  .stage:has(> .scene) > *{grid-column:2}
+  .stage:has(> .scene) > .topline{grid-column:1/-1;grid-row:1;max-width:none}
+  .stage:has(> .scene) > .scene{grid-column:1;grid-row:2/span 3;align-self:start;position:sticky;top:8px;margin:0 0 8px;width:calc((100dvh - 68px) * 63 / 88)}
+  .stage:has(> .scene) > .act{align-self:end}
+  .stage > .prompt{align-self:center}
+}
 #toast,#link{position:fixed;left:50%;translate:-50% 0;z-index:20;max-width:calc(100vw - 32px);width:max-content;padding:11px 18px;border-radius:12px;font-size:14px;box-shadow:0 10px 30px #000a;pointer-events:none}
 #toast{bottom:calc(110px + env(safe-area-inset-bottom,0px));background:var(--moon);color:#1b2140;opacity:0;visibility:hidden;transition:opacity .2s,visibility .2s}
 #toast.show{opacity:1;visibility:visible}
@@ -1150,6 +1202,7 @@ function onView(v){
     if (S.phase !== 'setup') Object.assign(S, structuredClone({ n: v.config.n, roles: v.config.roles, sheriff: v.config.sheriff }));
     if (S.phase === 'script' && document.activeElement && document.activeElement.id === 'badge') return; // do not close an open badge menu
     if (S.phase !== 'setup') keepScroll(render);
+    if (old && newGame) window.scrollTo(0, 0);
     return;
   }
   if (newGame || !document.getElementById('p-top')){
@@ -1204,7 +1257,7 @@ function showReset(){
 }
 
 /* ---------- multiplayer: screens ---------- */
-const brand = (sub, back = '') => `<header class="brand"><img class="logo" src="${BACK.logo}" alt="" width="56" height="56"><div><h1>天黑請閉眼</h1><p>${sub}</p></div>${online() && !isHost() ? '' : soundBtn()}${back ? `<button class="ghost to-home" id="${back}">${ic('chevron-left')}返回</button>` : ''}</header>`;
+const brand = (sub, back = '') => `<header class="brand"><img class="logo" src="${BACK.logo}" alt="" width="56" height="56"><div><h1>天黑請閉眼</h1><p>${sub}</p></div>${online() && !isHost() ? '' : soundBtn()}${back ? `<button class="ghost to-home" id="${back}" aria-label="返回">${ic('chevron-left')}<span>返回</span></button>` : ''}</header>`;
 function renderHome(){
   app.innerHTML = `<div class="home">
     <header class="hero"><img class="logo big" src="${BACK.logo}" alt="" width="120" height="120"><h1>天黑請閉眼</h1><p>狼人殺身份抽牌與上帝工具</p></header>
